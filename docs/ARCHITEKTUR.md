@@ -100,6 +100,24 @@ Docker
 - Zugangsdaten niemals im Quellcode oder in Git, ausschließlich über Umgebungsvariablen oder Secret-Dateien.
 - HealthChron speichert nur: Paperless-Dokument-ID, optionale lokale Metadaten, Zuordnung zum HealthChron-Datensatz. Keine Dokument-Duplizierung.
 
+## Stammdatenmodul (HC-02, spezifiziert — noch nicht implementiert)
+
+```text
+Stammdatenmodul
+├── Ärzte
+├── Einrichtungen
+├── Fachrichtungen
+├── Adressen
+└── Arzt-Einrichtungs-Zuordnungen
+```
+
+- Stammdaten werden zentral serverseitig verwaltet, wie alle übrigen produktiven Daten (siehe „Datenbank" und ADR-006, „Zentrale Zugriffsschicht"). Kein direkter Zugriff aus React/Browser.
+- Spätere Module (Arztbesuche, Medikamente) referenzieren Stammdaten ausschließlich über stabile IDs (UUIDv7), nie über Namen oder andere veränderliche Felder.
+- Historische Arztbesuche dürfen durch spätere Stammdatenänderungen (zum Beispiel eine neue Adresse einer Einrichtung) nicht verfälscht werden. Für historische Daten werden dafür später Snapshot- oder Versionierungsregeln benötigt — offene Frage, siehe `docs/specs/Stammdaten.md` und `docs/RISIKEN.md`.
+- Keine medizinische Geschäftslogik im Frontend; das Stammdatenmodul liefert ausschließlich Daten und Validierungsergebnisse über die API.
+
+Fachliche Details, Datenmodell-Entwurf und offene Fragen: `docs/specs/Stammdaten.md`.
+
 ## Datenmodell
 
 ### Bereits angelegt (HC-01, rein technisch)
@@ -129,6 +147,8 @@ paperless_documents_cache
 tax_rates
 backup_history
 ```
+
+Für Ärzte und Einrichtungen liegt inzwischen ein verfeinerter Entwurf vor (`specialties`, `addresses`, `doctor_specialties`, `doctor_facility_assignments` statt einer einzelnen `doctors`/`medical_facilities`-Zeile) — siehe `docs/specs/Stammdaten.md` für Details und Begründung. Diese grobe Liste bleibt als Übersicht für die noch nicht spezifizierten übrigen Bereiche bestehen.
 
 Wichtige Beziehungen:
 

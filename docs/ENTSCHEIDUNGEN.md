@@ -233,3 +233,18 @@ Regeln:
 - **Entscheidung:** offen, tendenziell „erst nach stabiler Webversion" gemäß Empfehlung.
 - **Neubewertung:** nach HC-05 (Arztbesuche und Kalender, siehe docs/ROADMAP.md), wenn Kernfunktionen stehen.
 - **Status:** offen
+
+## ADR-010 — UUIDv7 als Primärschlüsselstrategie für fachliche Stammdaten
+
+- **Datum:** 2026-07-22
+- **Ausgangslage:** HC-01 verwendet UUIDv7 (TEXT) bereits für die technischen Tabellen `settings` und `audit_log` (`backend/src/services/id.ts`), ausdrücklich nur „für technische Tabellen", die Bestätigung für fachliche Daten war laut `docs/fortschritt/HC-01.md` für HC-02 vorgesehen. Mit der HC-02-Spezifikation (`docs/specs/Stammdaten.md`) entsteht erstmals ein konkreter Bedarf für fachliche Primärschlüssel (`doctors`, `medical_facilities`, `specialties`, `addresses`, `doctor_specialties`, `doctor_facility_assignments`).
+- **Optionen:** UUIDv7 als TEXT (wie bei den technischen Tabellen fortführen) / fortlaufende Integer-IDs (`INTEGER PRIMARY KEY AUTOINCREMENT`) / UUIDv4.
+- **Entscheidung (vorgeschlagen):** UUIDv7 als TEXT wird einheitlich für alle fachlichen Primärschlüssel verwendet, dieselbe Strategie wie bei den technischen HC-01-Tabellen.
+- **Begründung:**
+  - Konsistenz mit der bereits getroffenen und getesteten HC-01-Entscheidung, keine zweite ID-Strategie im selben Projekt.
+  - UUIDv7 ist zeitlich sortierbar, anders als UUIDv4, was Indizierung und `created_at`-nahe Sortierung begünstigt.
+  - IDs werden anwendungsseitig erzeugt (nicht erst beim `INSERT` durch die Datenbank), was für spätere Zusammenführungen (siehe „Dubletten und Zusammenführung" in `docs/specs/Stammdaten.md`) und einen möglichen Export/Import einfacher nachvollziehbar ist als datenbankinterne Autoincrement-Werte.
+  - Betrifft mehrere künftige Module (Arztbesuche, Medikamente, Kosten und weitere referenzieren Stammdaten-IDs), hat langfristige Auswirkungen und wäre nach breiter Nutzung nur mit aufwendiger Migration umkehrbar — erfüllt damit die Kriterien für eine projektweite Entscheidung statt einer lokalen Spezifikationsdetails.
+- **Folgen:** Alle fachlichen Fremdschlüssel referenzieren TEXT-IDs, nicht INTEGER. Kein Autoincrement-Verhalten, IDs müssen vor dem Schreiben serverseitig erzeugt werden (wie bereits in HC-01 üblich).
+- **Neubewertung:** Nicht vorgesehen, außer bei grundlegend geänderten Anforderungen an die Datenbank selbst (siehe ADR-001).
+- **Status:** Vorgeschlagen — noch nicht angenommen, da diese Spezifikation selbst noch der Freigabe durch den Nutzer bedarf (siehe „Nächster Schritt" in `docs/fortschritt/HC-02-Spezifikation.md`). Wird mit der Freigabe der HC-02-Spezifikation beziehungsweise spätestens vor HC-02.2 (Migration) endgültig entschieden.

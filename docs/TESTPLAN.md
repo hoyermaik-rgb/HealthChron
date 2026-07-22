@@ -59,6 +59,44 @@ Eine Aufgabe gilt nur dann als abgeschlossen, wenn:
 
 Eine bloße Implementierung ohne Tests und Dokumentation gilt nicht als abgeschlossen.
 
+## Geplante Tests: HC-02 — Medizinische Stammdaten (spezifiziert, noch nicht implementiert)
+
+Grundlage: `docs/specs/Stammdaten.md`. Diese Tests werden erst mit der Implementierung ab HC-02.2 geschrieben, hier nur geplant.
+
+### Validierung
+
+- Arzt mit gültigem Vor- und Nachnamen kann angelegt werden.
+- Fehlender Pflichtname (`first_name`/`last_name`) wird abgelehnt.
+- Optionaler Titel wird korrekt gespeichert oder weggelassen.
+- Ein Arzt kann mehreren Fachrichtungen zugeordnet werden.
+- Gültige und ungültige E-Mail-Adressen an Einrichtung/Zuordnung.
+- Postleitzahl wird als Text behandelt (führende Nullen bleiben erhalten).
+- Hausnummer mit Buchstaben (zum Beispiel „12b") wird akzeptiert.
+- Offene (`valid_until = NULL`) und geschlossene Zuordnungszeiträume werden korrekt gespeichert und `valid_until >= valid_from` wird erzwungen.
+
+### Beziehungen
+
+- Ein Arzt ist mehreren Einrichtungen zugeordnet.
+- Eine Einrichtung ist mehreren Ärzten zugeordnet.
+- Primäre Zuordnung (`is_primary`) ist eindeutig pro Arzt.
+- Historische (beendete) Zuordnung bleibt nach Archivierung sichtbar.
+- Archivierung bei bestehenden Beziehungen verhält sich wie spezifiziert (Sichtbarkeit in bestehenden Zuordnungen, keine Neuvergabe).
+- Fremdschlüsselverhalten bei `doctor_specialties`/`doctor_facility_assignments` (referenzielle Integrität, `foreign_keys = ON`).
+
+### Dubletten
+
+- Exakte Dublette (identischer Name, identische Einrichtung) wird als Hinweis erkannt, nicht automatisch verhindert.
+- Ähnliche Schreibweise wird erkannt (soweit die gewählte Normalisierung das leistet).
+- Keine automatische Zusammenführung ohne Nutzerbestätigung.
+- Ein späterer Merge läuft transaktional (Commit oder vollständiger Rollback).
+
+### Sicherheit
+
+- Keine Stammdaten (Namen, Adressen, Kontaktdaten) in technischen Logs.
+- Keine internen Datenbankfehler im Frontend sichtbar.
+- Ausschließlich parametrisierte beziehungsweise Drizzle-Abfragen, keine zusammengesetzten SQL-Strings.
+- Archivierung ist auditierbar (sobald HC-03.6 umgesetzt ist).
+
 ## Fortschrittsbericht-Schema
 
 Jeder Bericht unter `docs/fortschritt/HC-XX.md` folgt diesem Schema:

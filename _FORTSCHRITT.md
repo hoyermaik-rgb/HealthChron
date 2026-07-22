@@ -30,7 +30,7 @@ HealthChron (Arbeitstitel, noch nicht final) ist eine persönliche, selbst gehos
 | Aktuelle Roadmap (umnummeriert seit HC-01)                                                  | `docs/ROADMAP.md`                                                                                            |
 | Architektur, Sicherheit, Testplan, Risiken, Entscheidungen                                  | `docs/ARCHITEKTUR.md`, `docs/SICHERHEIT.md`, `docs/TESTPLAN.md`, `docs/RISIKEN.md`, `docs/ENTSCHEIDUNGEN.md` |
 | Fortschrittsberichte pro Roadmap-Aufgabe                                                    | `docs/fortschritt/HC-XX.md`                                                                                  |
-| Fachliche Spezifikations-Stubs                                                              | `docs/specs/*.md` (noch nicht ausgefüllt)                                                                    |
+| Fachliche Spezifikationen                                                                   | `docs/specs/*.md` (`Stammdaten.md` ausgefüllt seit HC-02.1, übrige neun Stubs noch offen)                    |
 | Backend (Express, Drizzle, SQLite)                                                          | `backend/src/` (Einstieg: `server.ts`, `app.ts`)                                                             |
 | Frontend (React-Statusseite)                                                                | `frontend/src/` (Einstieg: `main.tsx`, `pages/StatusPage.tsx`)                                               |
 | Gemeinsame API-Vertragstypen                                                                | `shared/src/`                                                                                                |
@@ -59,20 +59,24 @@ HealthChron (Arbeitstitel, noch nicht final) ist eine persönliche, selbst gehos
 
 - HC-01 (technisches Fundament) umgesetzt und vollständig verifiziert: Monorepo (backend/frontend/shared), API (`/api/health`, `/api/version`, `/api/config`), SQLite über Drizzle ORM + `better-sqlite3` mit erster Migration, React-Statusseite, Docker (Build/Migrate/Healthcheck/Datenpersistenz getestet), 34 Tests grün, Lint/Format sauber. **Abgeschlossen**, committed als `918da16bce0ceb6fa0c38bafd224d17bd26206d0` (`feat: establish HealthChron technical foundation HC-01`).
 - Roadmap umnummeriert: HC-01 „Technisches Fundament" neu eingeschoben, alle Original-Phasen aus `docs/PROJEKT.md` um eins verschoben (siehe `docs/ROADMAP.md`).
-- Keine medizinische Fachlogik. HC-02 (neue Nummerierung, fachliche Stammdaten) noch nicht begonnen.
+- HC-02 (Medizinische Stammdaten) fachlich spezifiziert (`docs/specs/Stammdaten.md`, `docs/fortschritt/HC-02-Spezifikation.md`), Roadmap entsprechend abgegrenzt. Noch keine Migration, kein Schema, keine API, keine UI. HC-02.1 erledigt, HC-02.2–.4 offen.
+- Keine medizinische Fachlogik implementiert.
 
 ### Nächster Schritt
 
-HC-02 — fachliche Stammdaten zunächst spezifizieren (Datenbankschema für Ärzte, Einrichtungen, Arztbesuche, Medikamente).
+HC-02-Spezifikation prüfen und freigeben; danach Datenbankschema und Migration umsetzen (HC-02.2 ff.).
 
 ### Offene Fragen / Blocker / Backlog
 
+- [ ] ADR-010 (UUIDv7 für fachliche Primärschlüssel, Status „Vorgeschlagen") vor HC-02.2 endgültig bestätigen.
+- [ ] Neun offene Fragen aus `docs/specs/Stammdaten.md` vor HC-02.2 klären (u. a. Constraint- vs. Anwendungslogik für `is_primary`, Kontaktstruktur, Titel-Feld).
 - [ ] ADR-007–009: Auth-Strategie (vor HC-03), Backup-Verschlüsselung (vor HC-11), PWA-Zeitpunkt (nach HC-05) — kein aktueller Blocker.
 - [ ] `journal_mode` (aktuell „delete") vor HC-11 „Backup und Restore" gegen WAL neu bewerten (siehe `docs/RISIKEN.md`).
 - [ ] Dev-Tooling-Sicherheitslücken (esbuild/Vite/Vitest, Risiko 14 in `docs/RISIKEN.md`) — Fix erfordert Major-Upgrade, noch nicht eingeplant.
 
 ### Log (neueste zuerst — max. 10 Einträge à max. 3 Zeilen)
 
+- **2026-07-22** — HC-02 spezifiziert (nicht implementiert): Ärzte, Einrichtungen, Fachrichtungen, Adressen, Zuordnungen. Roadmap abgegrenzt, 4 neue Risiken, ADR-010 vorgeschlagen.
 - **2026-07-22** — HC-01 committed (`918da16`): Monorepo, API, SQLite/Drizzle, Frontend, Docker, 34/34 Tests + 1/1 E2E grün, Format/Lint/Build/DB-Check/Docker-Healthcheck erfolgreich verifiziert.
 - **2026-07-22** — ADR-006 final entschieden (Drizzle ORM + better-sqlite3, kein Prisma). Alle 6 Architekturgrundentscheidungen abgeschlossen, committed (`efeeea4`).
 - **2026-07-22** — HC-00-Basiscommit `e79d386` erstellt.
@@ -86,8 +90,8 @@ HC-02 — fachliche Stammdaten zunächst spezifizieren (Datenbankschema für Är
 <!-- cockpit:summary -->
 
 - **Status:** 🟢 aktiv
-- **Stand:** HC-01 (technisches Fundament) umgesetzt, vollständig verifiziert und abgeschlossen (API, SQLite/Drizzle, Frontend, Docker, 34/34 Tests + 1/1 E2E grün), committed als `918da16`. Keine medizinische Fachlogik.
-- **Nächster Schritt:** HC-02 — fachliche Stammdaten zunächst spezifizieren.
+- **Stand:** HC-01 abgeschlossen und committed (`918da16`). HC-02 (Medizinische Stammdaten) fachlich spezifiziert, noch nicht implementiert — kein Schema, keine Migration, keine API, keine UI.
+- **Nächster Schritt:** HC-02-Spezifikation prüfen und freigeben, danach Datenbankschema und Migration umsetzen.
 - **Priorität:** P3
 
 <!-- /cockpit:summary -->

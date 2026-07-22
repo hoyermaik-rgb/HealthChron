@@ -74,3 +74,58 @@ Status aller drei Risiken: offen. Seit HC-01 wirksam (Code, Migrationen und `bet
 - Dev-Server nicht auf öffentlich erreichbaren Schnittstellen exponieren, `vitest --ui` nicht dauerhaft offen lassen.
 
 **Status:** offen (akzeptiertes, dokumentiertes Restrisiko für die lokale Entwicklungsumgebung; Produktions-Image nicht betroffen).
+
+## Ergänzte Risiken nach HC-02-Spezifikation (Medizinische Stammdaten)
+
+Diese vier Risiken betreffen die spätere Implementierung (ab HC-02.2). Grundlage: `docs/specs/Stammdaten.md`.
+
+### 15. Verfälschung historischer Daten durch Stammdatenänderung
+
+**Risiko:** Eine Praxis zieht um oder ändert die Adresse. Frühere Arztbesuche dürfen nicht nachträglich so erscheinen, als hätten sie am neuen Standort stattgefunden.
+
+**Maßnahmen (für spätere Umsetzung, insbesondere HC-05):**
+
+- historischer Snapshot am Arztbesuch
+- versionierte Adresszuordnung
+- gültigkeitsbasierte Beziehungen (analog zu `doctor_facility_assignments.valid_from`/`valid_until`)
+
+**Status:** offen. In HC-02 selbst nicht wirksam, da noch keine Arztbesuche existieren; muss vor HC-05 entschieden sein.
+
+### 16. Dubletten und fehlerhafte Zusammenführung
+
+**Risiko:** Doppelte Ärzte oder Einrichtungen führen zu getrennten Dokumenthistorien, falschen Zuordnungen oder Datenverlust bei einer fehlerhaften Zusammenführung.
+
+**Maßnahmen:**
+
+- nur Hinweise, keine automatische Zusammenführung
+- Nutzerbestätigung erforderlich
+- transaktionale Zusammenführung (siehe ADR-006, Transaktionsregeln)
+- Audit und Vorprüfung vor jeder Zusammenführung
+
+**Status:** offen. Relevant ab HC-02.2 (Datenmodell erlaubt Dubletten bewusst, keine harte Unique-Constraint auf Namen), Merge-Funktion selbst ist nicht Teil von HC-02.
+
+### 17. Unstrukturierte Freitextfelder
+
+**Risiko:** Freitext (`notes` an `doctors`/`medical_facilities`) kann versehentlich Diagnosen, sensible Notizen oder unprüfbare Daten enthalten, obwohl diese Tabellen bewusst keine Gesundheitsdaten führen sollen.
+
+**Maßnahmen:**
+
+- Freitext auf kurze organisatorische Hinweise begrenzen (fachlich, nicht technisch durchsetzbar)
+- klare Feldzwecke in der Spezifikation dokumentiert
+- keine Freitexte in Standardlogs
+- später begrenzte Feldlängen bei der Migration (HC-02.2)
+
+**Status:** offen, akzeptiertes Restrisiko — vollständig technisch nicht durchsetzbar, da Freitext naturgemäß beliebigen Inhalt zulässt.
+
+### 18. Unklare Arzt-Einrichtungs-Historie
+
+**Risiko:** Wechsel der Einrichtung und parallele Tätigkeiten an mehreren Einrichtungen werden falsch dargestellt, wenn Zuordnungszeiträume sich unbemerkt überschneiden oder mehrfach als primär markiert sind.
+
+**Maßnahmen:**
+
+- gültigkeitsbasierte Zuordnungen (`valid_from`/`valid_until`)
+- mehrere parallele Einträge ausdrücklich zulässig
+- Primärkennzeichnung (`is_primary`) mit Eindeutigkeitsregel
+- Überschneidungsvalidierung (Anwendungslogik, siehe „Offene Fragen" in `docs/specs/Stammdaten.md`)
+
+**Status:** offen. Konkrete technische Absicherung (Constraint versus Anwendungslogik) ist eine offene Frage für HC-02.2.

@@ -4,6 +4,8 @@ Ursprünglich übernommen aus `docs/PROJEKT.md` Abschnitt 14. Jede Phase erhält
 
 > **Hinweis zur Nummerierung:** Mit HC-01 („Technisches Fundament") wurde eine neue Phase vor die ursprüngliche Roadmap aus `docs/PROJEKT.md` Abschnitt 14 eingeschoben. Alle dortigen Phasen sind hier deshalb um **eins nach hinten verschoben** (dort HC-01 → hier HC-02, dort HC-02 → hier HC-03, usw. bis dort HC-11 → hier HC-12). `docs/PROJEKT.md` selbst bleibt als historisches Originaldokument unverändert und verwendet weiterhin seine eigene Nummerierung.
 
+> **Hinweis zur Abgrenzung von HC-02 (2026-07-22):** HC-02 war ursprünglich als breitere „Datenbankgrundlage" beschrieben und bündelte Ärzte/Einrichtungen, Arztbesuche, Fahrten/Kosten, Medikamente und Audit-Log in einer Phase. Nach der fachlichen Spezifikation (`docs/fortschritt/HC-02-Spezifikation.md`) ist HC-02 auf medizinische Stammdaten (Ärzte, Einrichtungen, Fachrichtungen, Adressen, Zuordnungen) begrenzt. Die Datenmodellierung von Arztbesuchen, Fahrten/Kosten und Medikamenten ist in die jeweils fachlich zuständigen späteren Phasen verschoben (HC-05.8, HC-06.8, HC-07.8), Audit-Logging bleibt bei HC-03.6. Keine Phasennummer wurde dafür geändert.
+
 ## Phase HC-00 — Projektgrundlage (✅ abgeschlossen, 2026-07-22)
 
 - [x] HC-00.1 Repository und Grundstruktur anlegen
@@ -35,19 +37,16 @@ Nach dem HC-00-Basiscommit (`e79d386`) wurden alle sechs Architekturgrundentsche
 
 **Abnahmekriterium:** Projekt lässt sich lokal und per Docker starten, baut erfolgreich, öffnet eine SQLite-Datenbank, führt Migrationen aus, stellt eine minimale API und ein minimales Frontend bereit, Tests laufen erfolgreich. Keine medizinische Fachlogik. Bericht: `docs/fortschritt/HC-01.md`.
 
-## Phase HC-02 — Datenbankgrundlage (fachliche Stammdaten)
+## Phase HC-02 — Medizinische Stammdaten
 
-_Entspricht „Phase HC-01" in `docs/PROJEKT.md` Abschnitt 14._
+_Entspricht einem Teilbereich von „Phase HC-01" in `docs/PROJEKT.md` Abschnitt 14. Ursprünglich als breitere „Datenbankgrundlage" beschrieben; am 2026-07-22 auf Stammdaten abgegrenzt (siehe `docs/fortschritt/HC-02-Spezifikation.md`) — Modellierung von Arztbesuchen, Fahrten/Kosten und Medikamenten ist in die jeweils dafür vorgesehenen späteren Phasen verschoben (HC-05, HC-06, HC-07), Audit-Logging bleibt bei HC-03.6._
 
-- [ ] HC-02.1 Datenbankschema entwerfen
-- [ ] HC-02.2 Migrationen einführen
-- [ ] HC-02.3 Ärzte und Einrichtungen modellieren
-- [ ] HC-02.4 Arztbesuche modellieren
-- [ ] HC-02.5 Fahrten und Kosten modellieren
-- [ ] HC-02.6 Medikamente und Historie modellieren
-- [ ] HC-02.7 Audit-Log modellieren
+- [x] HC-02.1 Fachliche Spezifikation (Ärzte, Einrichtungen, Fachrichtungen, Adressen, Zuordnungen) — `docs/specs/Stammdaten.md`
+- [ ] HC-02.2 Datenbankschema für Stammdaten entwerfen
+- [ ] HC-02.3 Migrationen für Stammdaten einführen
+- [ ] HC-02.4 Zentrale Datenzugriffsschicht für Stammdaten (ohne API/UI, siehe HC-04)
 
-**Abnahmekriterium:** Alle Kerndaten können strukturiert gespeichert, gelesen und migriert werden.
+**Abnahmekriterium:** Ärzte, Einrichtungen, Fachrichtungen und ihre Beziehungen können strukturiert gespeichert, gelesen und migriert werden. Arztbesuche, Fahrten/Kosten, Medikamente und das fachliche Audit-Log gehören nicht zu diesem Schritt.
 
 ## Phase HC-03 — Authentifizierung und Sicherheit
 
@@ -86,6 +85,7 @@ _Entspricht „Phase HC-04" in `docs/PROJEKT.md` Abschnitt 14._
 - [ ] HC-05.5 Kalenderansicht
 - [ ] HC-05.6 Folgetermine
 - [ ] HC-05.7 Besuchsdetails
+- [ ] HC-05.8 Datenbankschema und Migration für Arztbesuche entwerfen und einführen (verschoben aus HC-02, siehe `docs/fortschritt/HC-02-Spezifikation.md`)
 
 **Abnahmekriterium:** Geplante und vergangene Arztbesuche sind chronologisch und im Kalender sichtbar.
 
@@ -100,6 +100,7 @@ _Entspricht „Phase HC-05" in `docs/PROJEKT.md` Abschnitt 14._
 - [ ] HC-06.5 Jahresauswertung
 - [ ] HC-06.6 CSV-Export
 - [ ] HC-06.7 PDF-Export
+- [ ] HC-06.8 Datenbankschema und Migration für Fahrten und Kosten entwerfen und einführen (verschoben aus HC-02, siehe `docs/fortschritt/HC-02-Spezifikation.md`)
 
 **Abnahmekriterium:** Für ein Steuerjahr kann eine nachvollziehbare Übersicht aller medizinischen Fahrten und Kosten erstellt werden.
 
@@ -114,6 +115,7 @@ _Entspricht „Phase HC-06" in `docs/PROJEKT.md` Abschnitt 14._
 - [ ] HC-07.5 Arztzuordnung
 - [ ] HC-07.6 Medikamentenplan
 - [ ] HC-07.7 PDF-Export
+- [ ] HC-07.8 Datenbankschema und Migration für Medikamente und Historisierung entwerfen und einführen (verschoben aus HC-02, siehe `docs/fortschritt/HC-02-Spezifikation.md`)
 
 **Abnahmekriterium:** Aktuelle und frühere Medikation sind eindeutig und historisch nachvollziehbar.
 
