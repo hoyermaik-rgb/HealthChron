@@ -42,11 +42,11 @@ Nach dem HC-00-Basiscommit (`e79d386`) wurden alle sechs Architekturgrundentsche
 _Entspricht einem Teilbereich von „Phase HC-01" in `docs/PROJEKT.md` Abschnitt 14. Ursprünglich als breitere „Datenbankgrundlage" beschrieben; am 2026-07-22 auf Stammdaten abgegrenzt (siehe `docs/fortschritt/HC-02-Spezifikation.md`) — Modellierung von Arztbesuchen, Fahrten/Kosten und Medikamenten ist in die jeweils dafür vorgesehenen späteren Phasen verschoben (HC-05, HC-06, HC-07), Audit-Logging bleibt bei HC-03.6._
 
 - [x] HC-02.1 Fachliche Spezifikation (Ärzte, Einrichtungen, Fachrichtungen, Adressen, Zuordnungen) — `docs/specs/Stammdaten.md`
-- [ ] HC-02.2 Datenbankschema für Stammdaten entwerfen
-- [ ] HC-02.3 Migrationen für Stammdaten einführen
+- [x] HC-02.2 Datenbankschema für Stammdaten entwerfen — `backend/src/database/schema/{addresses,specialties,doctors,medicalFacilities,doctorSpecialties,doctorFacilityAssignments}.ts`
+- [x] HC-02.3 Migrationen für Stammdaten einführen — `backend/src/database/migrations/0001_amused_wild_pack.sql`
 - [ ] HC-02.4 Zentrale Datenzugriffsschicht für Stammdaten (ohne API/UI, siehe HC-04)
 
-**Abnahmekriterium:** Ärzte, Einrichtungen, Fachrichtungen und ihre Beziehungen können strukturiert gespeichert, gelesen und migriert werden. Arztbesuche, Fahrten/Kosten, Medikamente und das fachliche Audit-Log gehören nicht zu diesem Schritt.
+**Abnahmekriterium:** Ärzte, Einrichtungen, Fachrichtungen und ihre Beziehungen können strukturiert gespeichert, gelesen und migriert werden. Arztbesuche, Fahrten/Kosten, Medikamente und das fachliche Audit-Log gehören nicht zu diesem Schritt. Schema, Fremdschlüssel, Constraints, Indizes und Migration seit HC-02.2 umgesetzt und automatisiert getestet (`backend/tests/integration/masterData.test.ts`); Zugriffsschicht (HC-02.4) sowie API/UI (HC-04) folgen separat.
 
 ## Phase HC-03 — Authentifizierung und Sicherheit
 

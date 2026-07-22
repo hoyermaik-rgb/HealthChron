@@ -59,11 +59,11 @@ Eine Aufgabe gilt nur dann als abgeschlossen, wenn:
 
 Eine bloße Implementierung ohne Tests und Dokumentation gilt nicht als abgeschlossen.
 
-## Geplante Tests: HC-02 — Medizinische Stammdaten (spezifiziert, noch nicht implementiert)
+## Tests: HC-02 — Medizinische Stammdaten
 
-Grundlage: `docs/specs/Stammdaten.md`. Diese Tests werden erst mit der Implementierung ab HC-02.2 geschrieben, hier nur geplant.
+Grundlage: `docs/specs/Stammdaten.md`. Schema- und Constraint-Ebene seit HC-02.2 implementiert und automatisiert getestet: `backend/tests/integration/masterData.test.ts` (32 Integrationstests, da Constraints/Fremdschlüssel eine echte SQLite-Verbindung erfordern). CRUD-/API-Tests folgen erst mit HC-02.4/HC-04, hier weiterhin nur geplant.
 
-### Validierung
+### Validierung (seit HC-02.2 auf Schema-/Constraint-Ebene abgedeckt)
 
 - Arzt mit gültigem Vor- und Nachnamen kann angelegt werden.
 - Fehlender Pflichtname (`first_name`/`last_name`) wird abgelehnt.
@@ -74,7 +74,7 @@ Grundlage: `docs/specs/Stammdaten.md`. Diese Tests werden erst mit der Implement
 - Hausnummer mit Buchstaben (zum Beispiel „12b") wird akzeptiert.
 - Offene (`valid_until = NULL`) und geschlossene Zuordnungszeiträume werden korrekt gespeichert und `valid_until >= valid_from` wird erzwungen.
 
-### Beziehungen
+### Beziehungen (seit HC-02.2 auf Schema-/Constraint-Ebene abgedeckt)
 
 - Ein Arzt ist mehreren Einrichtungen zugeordnet.
 - Eine Einrichtung ist mehreren Ärzten zugeordnet.
@@ -83,14 +83,14 @@ Grundlage: `docs/specs/Stammdaten.md`. Diese Tests werden erst mit der Implement
 - Archivierung bei bestehenden Beziehungen verhält sich wie spezifiziert (Sichtbarkeit in bestehenden Zuordnungen, keine Neuvergabe).
 - Fremdschlüsselverhalten bei `doctor_specialties`/`doctor_facility_assignments` (referenzielle Integrität, `foreign_keys = ON`).
 
-### Dubletten
+### Dubletten (weiterhin offen, Geschäftslogik folgt erst mit HC-02.4/HC-04)
 
 - Exakte Dublette (identischer Name, identische Einrichtung) wird als Hinweis erkannt, nicht automatisch verhindert.
 - Ähnliche Schreibweise wird erkannt (soweit die gewählte Normalisierung das leistet).
 - Keine automatische Zusammenführung ohne Nutzerbestätigung.
 - Ein späterer Merge läuft transaktional (Commit oder vollständiger Rollback).
 
-### Sicherheit
+### Sicherheit (weiterhin offen, betrifft erst API/Logging ab HC-02.4/HC-04)
 
 - Keine Stammdaten (Namen, Adressen, Kontaktdaten) in technischen Logs.
 - Keine internen Datenbankfehler im Frontend sichtbar.

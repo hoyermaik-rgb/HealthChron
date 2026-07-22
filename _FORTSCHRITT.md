@@ -47,7 +47,7 @@ HealthChron (Arbeitstitel, noch nicht final) ist eine persönliche, selbst gehos
 - ADR-001 bis ADR-006 in `docs/ENTSCHEIDUNGEN.md` sind verbindlich („Angenommen") — insbesondere SQLite als DB, eigenständige Anwendung (kein SymptoChron-Modul), Drizzle ORM + `better-sqlite3` (kein Prisma, keine reine SQL-Schicht) nicht ohne neue Entscheidung revidieren.
 - Alle produktiven DB-Zugriffe ausschließlich über die zentrale serverseitige Datenbankschicht (`backend/src/database/`), nie direkt aus React/Browser (siehe ADR-006).
 - `docs/ROADMAP.md`-Nummerierung ist seit HC-01 um eins gegenüber `docs/PROJEKT.md` Abschnitt 14 verschoben (siehe Hinweis am Anfang von `docs/ROADMAP.md`) — `docs/PROJEKT.md` selbst nicht umnummerieren.
-- Noch keine medizinische Fachlogik, keine Ärzte-/Arztbesuchs-/Medikamenten-Tabellen — nur `settings`/`audit_log` (rein technisch).
+- Seit HC-02.2 zusätzlich Stammdaten-Tabellen (`doctors`, `medical_facilities`, `specialties`, `addresses`, `doctor_specialties`, `doctor_facility_assignments`), rein Schema-Ebene — noch keine medizinische Fachlogik, keine Arztbesuchs-/Medikamenten-Tabellen, keine API/UI darauf.
 - Migrationen laufen explizit (`npm run db:migrate`), Server bricht Start bei nicht migriertem Schema ab — keine automatische Migration beim Produktivstart einführen ohne neue Entscheidung.
 - Neue Ideen zuerst gegen Erfolgskriterien & Nicht-Ziele prüfen. Passt es nicht: als Backlog-Punkt unter „Offene Fragen" parken, nicht ungefragt umsetzen.
 
@@ -57,31 +57,30 @@ HealthChron (Arbeitstitel, noch nicht final) ist eine persönliche, selbst gehos
 
 ### Aktueller Stand
 
-- HC-01 (technisches Fundament) umgesetzt und vollständig verifiziert: Monorepo (backend/frontend/shared), API (`/api/health`, `/api/version`, `/api/config`), SQLite über Drizzle ORM + `better-sqlite3` mit erster Migration, React-Statusseite, Docker (Build/Migrate/Healthcheck/Datenpersistenz getestet), 34 Tests grün, Lint/Format sauber. **Abgeschlossen**, committed als `918da16bce0ceb6fa0c38bafd224d17bd26206d0` (`feat: establish HealthChron technical foundation HC-01`).
-- Roadmap umnummeriert: HC-01 „Technisches Fundament" neu eingeschoben, alle Original-Phasen aus `docs/PROJEKT.md` um eins verschoben (siehe `docs/ROADMAP.md`).
-- HC-02 (Medizinische Stammdaten) fachlich spezifiziert (`docs/specs/Stammdaten.md`, `docs/fortschritt/HC-02-Spezifikation.md`), Roadmap entsprechend abgegrenzt. Noch keine Migration, kein Schema, keine API, keine UI. HC-02.1 erledigt, HC-02.2–.4 offen.
+- HC-01 (technisches Fundament) abgeschlossen und committed (`918da16`, Details `docs/fortschritt/HC-01.md`). Roadmap seither umnummeriert (siehe `docs/ROADMAP.md`).
+- HC-02 (Medizinische Stammdaten): HC-02.1–.3 abgeschlossen (Spezifikation + Schema + Migration, sechs Tabellen mit FK/Constraints/Indizes, 66/66 Tests grün). ADR-010 (UUIDv7) „Angenommen". HC-02.4 (Datenzugriffsschicht) und API/UI (HC-04) offen. Drei dokumentierte Abweichungen von der Spezifikation in `doctors` (`phone`/`email`, `ui_color`, persistiertes `display_name`) — siehe `docs/fortschritt/HC-02-Schema.md`.
 - Keine medizinische Fachlogik implementiert.
 
 ### Nächster Schritt
 
-HC-02-Spezifikation prüfen und freigeben; danach Datenbankschema und Migration umsetzen (HC-02.2 ff.).
+Dokumentierte Abweichungen in `doctors` gegenüber `docs/specs/Stammdaten.md` bestätigen oder korrigieren; danach HC-02.4 (zentrale Datenzugriffsschicht für Stammdaten) umsetzen.
 
 ### Offene Fragen / Blocker / Backlog
 
-- [ ] ADR-010 (UUIDv7 für fachliche Primärschlüssel, Status „Vorgeschlagen") vor HC-02.2 endgültig bestätigen.
-- [ ] Neun offene Fragen aus `docs/specs/Stammdaten.md` vor HC-02.2 klären (u. a. Constraint- vs. Anwendungslogik für `is_primary`, Kontaktstruktur, Titel-Feld).
+- [ ] Abweichungen in `doctors` bestätigen (siehe „Aktueller Stand"); `docs/specs/Stammdaten.md` ggf. nachziehen.
+- [ ] Verbleibende offene Fragen aus `docs/specs/Stammdaten.md` vor HC-02.4 klären (u. a. Kontaktstruktur, Titel-Feld, Überschneidungsvalidierung).
 - [ ] ADR-007–009: Auth-Strategie (vor HC-03), Backup-Verschlüsselung (vor HC-11), PWA-Zeitpunkt (nach HC-05) — kein aktueller Blocker.
 - [ ] `journal_mode` (aktuell „delete") vor HC-11 „Backup und Restore" gegen WAL neu bewerten (siehe `docs/RISIKEN.md`).
 - [ ] Dev-Tooling-Sicherheitslücken (esbuild/Vite/Vitest, Risiko 14 in `docs/RISIKEN.md`) — Fix erfordert Major-Upgrade, noch nicht eingeplant.
 
 ### Log (neueste zuerst — max. 10 Einträge à max. 3 Zeilen)
 
+- **2026-07-22** — HC-02.2/.3 umgesetzt: Schema+Migration für 6 Stammdaten-Tabellen, FK/Constraints/Indizes, 32 neue Tests (66/66 grün). ADR-010 angenommen.
 - **2026-07-22** — HC-02 spezifiziert (nicht implementiert): Ärzte, Einrichtungen, Fachrichtungen, Adressen, Zuordnungen. Roadmap abgegrenzt, 4 neue Risiken, ADR-010 vorgeschlagen.
 - **2026-07-22** — HC-01 committed (`918da16`): Monorepo, API, SQLite/Drizzle, Frontend, Docker, 34/34 Tests + 1/1 E2E grün, Format/Lint/Build/DB-Check/Docker-Healthcheck erfolgreich verifiziert.
 - **2026-07-22** — ADR-006 final entschieden (Drizzle ORM + better-sqlite3, kein Prisma). Alle 6 Architekturgrundentscheidungen abgeschlossen, committed (`efeeea4`).
-- **2026-07-22** — HC-00-Basiscommit `e79d386` erstellt.
-- **2026-07-22** — HC-00 umgesetzt: Repo initialisiert, Doku-Struktur (`docs/`) angelegt.
-- **2026-07-22** — Projekt ins Cockpit aufgenommen, `_FORTSCHRITT.md` angelegt.
+
+Ältere Einträge: `_FORTSCHRITT-ARCHIV.md`.
 
 ---
 
@@ -90,8 +89,8 @@ HC-02-Spezifikation prüfen und freigeben; danach Datenbankschema und Migration 
 <!-- cockpit:summary -->
 
 - **Status:** 🟢 aktiv
-- **Stand:** HC-01 abgeschlossen und committed (`918da16`). HC-02 (Medizinische Stammdaten) fachlich spezifiziert, noch nicht implementiert — kein Schema, keine Migration, keine API, keine UI.
-- **Nächster Schritt:** HC-02-Spezifikation prüfen und freigeben, danach Datenbankschema und Migration umsetzen.
+- **Stand:** HC-01 abgeschlossen (`918da16`). HC-02.1–.3 abgeschlossen: Stammdaten spezifiziert und als Datenbankschema/Migration umgesetzt (66/66 Tests grün), noch keine API/UI.
+- **Nächster Schritt:** Abweichungen in `doctors` gegenüber der Spezifikation bestätigen, danach HC-02.4 (Datenzugriffsschicht) umsetzen.
 - **Priorität:** P3
 
 <!-- /cockpit:summary -->

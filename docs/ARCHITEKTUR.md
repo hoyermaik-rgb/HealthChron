@@ -100,7 +100,7 @@ Docker
 - Zugangsdaten niemals im Quellcode oder in Git, ausschließlich über Umgebungsvariablen oder Secret-Dateien.
 - HealthChron speichert nur: Paperless-Dokument-ID, optionale lokale Metadaten, Zuordnung zum HealthChron-Datensatz. Keine Dokument-Duplizierung.
 
-## Stammdatenmodul (HC-02, spezifiziert — noch nicht implementiert)
+## Stammdatenmodul (HC-02)
 
 ```text
 Stammdatenmodul
@@ -112,11 +112,13 @@ Stammdatenmodul
 ```
 
 - Stammdaten werden zentral serverseitig verwaltet, wie alle übrigen produktiven Daten (siehe „Datenbank" und ADR-006, „Zentrale Zugriffsschicht"). Kein direkter Zugriff aus React/Browser.
-- Spätere Module (Arztbesuche, Medikamente) referenzieren Stammdaten ausschließlich über stabile IDs (UUIDv7), nie über Namen oder andere veränderliche Felder.
+- Spätere Module (Arztbesuche, Medikamente) referenzieren Stammdaten ausschließlich über stabile IDs (UUIDv7, ADR-010), nie über Namen oder andere veränderliche Felder.
 - Historische Arztbesuche dürfen durch spätere Stammdatenänderungen (zum Beispiel eine neue Adresse einer Einrichtung) nicht verfälscht werden. Für historische Daten werden dafür später Snapshot- oder Versionierungsregeln benötigt — offene Frage, siehe `docs/specs/Stammdaten.md` und `docs/RISIKEN.md`.
-- Keine medizinische Geschäftslogik im Frontend; das Stammdatenmodul liefert ausschließlich Daten und Validierungsergebnisse über die API.
+- Keine medizinische Geschäftslogik im Frontend; das Stammdatenmodul liefert später (HC-04) ausschließlich Daten und Validierungsergebnisse über die API.
 
-Fachliche Details, Datenmodell-Entwurf und offene Fragen: `docs/specs/Stammdaten.md`.
+**Stand seit HC-02.2:** Datenbankschema, Fremdschlüssel, Constraints und Indizes sind implementiert und migriert (`backend/src/database/schema/`, Migration `0001_amused_wild_pack.sql`). Noch keine API, keine React-Komponenten, keine Geschäftslogik, keine Paperless-Anbindung — das ist HC-02.4 (Datenzugriffsschicht) beziehungsweise HC-04 (API/UI) vorbehalten.
+
+Fachliche Details, Datenmodell-Entwurf und offene Fragen: `docs/specs/Stammdaten.md`. Implementierungsdetails: `docs/fortschritt/HC-02-Schema.md`.
 
 ## Datenmodell
 
@@ -127,12 +129,21 @@ Fachliche Details, Datenmodell-Entwurf und offene Fragen: `docs/specs/Stammdaten
 
 Eine separate `schema_migrations`-Tabelle wurde bewusst **nicht** angelegt: Drizzle führt bereits eine eigene Migrationshistorie (`__drizzle_migrations`), eine zweite parallele Versionsverwaltung wäre eine widersprüchliche Doppelung (siehe `docs/fortschritt/HC-01.md`, Abschnitt „Migrationsstrategie").
 
+### Bereits angelegt (HC-02.2, fachliche Stammdaten)
+
+- `doctors` — Ärzte, ohne `specialty_id`-Spalte (Fachrichtungen laufen über `doctor_specialties`).
+- `medical_facilities` — medizinische Einrichtungen, `facility_type` als kontrollierte Werteliste (`CHECK`), `address_id` als Fremdschlüssel auf `addresses`.
+- `specialties` — normalisierte Fachrichtungen, `normalized_name` eindeutig.
+- `addresses` — eigenständige Adressen.
+- `doctor_specialties` — many-to-many Arzt/Fachrichtung, höchstens eine primäre Fachrichtung je Arzt (partieller Unique-Index).
+- `doctor_facility_assignments` — zeitlich gültigkeitsbasierte Arzt/Einrichtungs-Zuordnung, höchstens eine aktive primäre Zuordnung je Arzt (partieller Unique-Index).
+
+Details zu Feldern, Constraints, Indizes und Testergebnissen: `docs/fortschritt/HC-02-Schema.md`. Noch keine Geschäftslogik, keine API, keine Arztbesuche/Medikamente.
+
 ### Vorgeschlagen für spätere Phasen (noch nicht angelegt)
 
 ```text
 users
-doctors
-medical_facilities
 appointments
 appointment_documents
 appointment_trips
@@ -148,7 +159,7 @@ tax_rates
 backup_history
 ```
 
-Für Ärzte und Einrichtungen liegt inzwischen ein verfeinerter Entwurf vor (`specialties`, `addresses`, `doctor_specialties`, `doctor_facility_assignments` statt einer einzelnen `doctors`/`medical_facilities`-Zeile) — siehe `docs/specs/Stammdaten.md` für Details und Begründung. Diese grobe Liste bleibt als Übersicht für die noch nicht spezifizierten übrigen Bereiche bestehen.
+`doctors` und `medical_facilities` sind seit HC-02.2 angelegt (siehe oben, „Bereits angelegt (HC-02.2, fachliche Stammdaten)") und deshalb aus dieser Liste der noch nicht angelegten Tabellen entfernt. Diese grobe Liste bleibt als Übersicht für die noch nicht spezifizierten übrigen Bereiche bestehen.
 
 Wichtige Beziehungen:
 

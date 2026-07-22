@@ -102,7 +102,7 @@ Diese vier Risiken betreffen die spätere Implementierung (ab HC-02.2). Grundlag
 - transaktionale Zusammenführung (siehe ADR-006, Transaktionsregeln)
 - Audit und Vorprüfung vor jeder Zusammenführung
 
-**Status:** offen. Relevant ab HC-02.2 (Datenmodell erlaubt Dubletten bewusst, keine harte Unique-Constraint auf Namen), Merge-Funktion selbst ist nicht Teil von HC-02.
+**Status:** offen. Seit HC-02.2 wie vorgesehen umgesetzt: `doctors`/`medical_facilities` haben bewusst keine Unique-Constraint auf Namen (Dubletten sind auf Schemaebene möglich, siehe `backend/src/database/schema/doctors.ts`/`medicalFacilities.ts`), Hinweis-/Merge-Funktion selbst ist weiterhin nicht Teil von HC-02.
 
 ### 17. Unstrukturierte Freitextfelder
 
@@ -113,9 +113,9 @@ Diese vier Risiken betreffen die spätere Implementierung (ab HC-02.2). Grundlag
 - Freitext auf kurze organisatorische Hinweise begrenzen (fachlich, nicht technisch durchsetzbar)
 - klare Feldzwecke in der Spezifikation dokumentiert
 - keine Freitexte in Standardlogs
-- später begrenzte Feldlängen bei der Migration (HC-02.2)
+- später begrenzte Feldlängen bei der Migration
 
-**Status:** offen, akzeptiertes Restrisiko — vollständig technisch nicht durchsetzbar, da Freitext naturgemäß beliebigen Inhalt zulässt.
+**Status:** offen, akzeptiertes Restrisiko — vollständig technisch nicht durchsetzbar, da Freitext naturgemäß beliebigen Inhalt zulässt. In der HC-02.2-Migration bewusst **keine** Längenbegrenzung für `notes` ergänzt: der Auftrag zu HC-02.2 nannte keinen konkreten Grenzwert, ein frei erfundener Wert wäre eine unbegründete Einschränkung gewesen. Bleibt offen für eine spätere, bewusst begründete Entscheidung.
 
 ### 18. Unklare Arzt-Einrichtungs-Historie
 
@@ -128,4 +128,4 @@ Diese vier Risiken betreffen die spätere Implementierung (ab HC-02.2). Grundlag
 - Primärkennzeichnung (`is_primary`) mit Eindeutigkeitsregel
 - Überschneidungsvalidierung (Anwendungslogik, siehe „Offene Fragen" in `docs/specs/Stammdaten.md`)
 
-**Status:** offen. Konkrete technische Absicherung (Constraint versus Anwendungslogik) ist eine offene Frage für HC-02.2.
+**Status:** teilweise adressiert seit HC-02.2. Primärkennzeichnung ist jetzt als Datenbank-Constraint umgesetzt (partieller Unique-Index `doctor_facility_assignments_one_active_primary_idx`, höchstens eine aktive primäre Zuordnung je Arzt) und automatisiert getestet. Die Überschneidungsvalidierung zeitlich überlappender, nicht-primärer Zuordnungen bleibt offen — SQLite kann Bereichsüberlappungen nicht als einfache Constraint abbilden, das ist weiterhin Anwendungslogik für HC-02.4/HC-04.
