@@ -59,4 +59,16 @@ Gesundheitsdaten selbst dürfen nicht unnötig in technische Logs geschrieben we
 - Niemals im Quellcode, niemals in Git.
 - Ausschließlich über Umgebungsvariablen oder Secret-Dateien.
 
-Details: `docs/PROJEKT.md` Abschnitte 3 und 9.
+## Datenzugriff (ergänzt nach ADR-006)
+
+- Keine SQL-Abfragen aus Benutzereingaben zusammensetzen.
+- Ausschließlich parametrisierte Abfragen beziehungsweise Drizzle-Abfragen.
+- Datenbankfehler nicht ungefiltert an das Frontend senden.
+- Keine Gesundheitsdaten in Logs.
+- Keine Medikamentennamen, Diagnosen oder Dokumenttitel in technischen Standardlogs.
+- Keine Secrets im Drizzle-Konfigurationscode.
+- Datenbankpfad und Paperless-Zugangsdaten ausschließlich serverseitig.
+- Backups müssen Datenbank und Paperless-Dokumentbestand konsistent berücksichtigen.
+- Restore-Tests sind verpflichtend, bevor das System als produktionsbereit gilt.
+
+Details: `docs/PROJEKT.md` Abschnitte 3 und 9; Datenbank-spezifische Regeln: `docs/ENTSCHEIDUNGEN.md` ADR-006.

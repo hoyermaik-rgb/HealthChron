@@ -13,7 +13,15 @@
 
 **Abnahmekriterium:** Projekt lässt sich lokal starten, Dokumentation ist vorhanden und die grundlegenden Prüfungen laufen. Der Dokumentationsteil ist mit HC-00 erfüllt; „lokal startbar" bezieht sich auf lauffähigen Anwendungscode und ist erst nach den Architekturgrundentscheidungen und erstem Code (ab HC-01) zu erfüllen. Bericht: `docs/fortschritt/HC-00.md`.
 
-## Phase HC-01 — Datenbankgrundlage
+## Architekturgrundentscheidungen (✅ abgeschlossen, 2026-07-22)
+
+Nach dem HC-00-Basiscommit (`e79d386`) wurden alle sechs Architekturgrundentscheidungen in `docs/ENTSCHEIDUNGEN.md` verbindlich entschieden (Status „Angenommen"): ADR-001 (SQLite als produktive Datenbank), ADR-002 (eigenständige Anwendung, keine Integration in SymptoChron), ADR-003 (Paperless-ngx als Dokumentensystem), ADR-004 (Betriebsmodell), ADR-005 (Schnittstelle zu Paperless-ngx), ADR-006 (Technologieauswahl: React+TypeScript, Node.js+TypeScript, SQLite über Drizzle ORM + `better-sqlite3`, Drizzle Kit für Migrationen, Vitest, Playwright).
+
+Bericht: `docs/fortschritt/HC-00-ADR.md`.
+
+**Nächster Schritt:** HC-00-ADR committen; anschließend HC-01 — technisches Grundgerüst und Datenbankbasis beginnen.
+
+## Phase HC-01 — Datenbankgrundlage (noch nicht begonnen)
 
 - [ ] HC-01.1 Datenbankschema entwerfen
 - [ ] HC-01.2 Migrationen einführen

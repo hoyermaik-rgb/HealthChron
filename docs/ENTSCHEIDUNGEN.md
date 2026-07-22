@@ -2,46 +2,234 @@
 
 Format pro Entscheidung: Datum, Ausgangslage, betrachtete Optionen, Entscheidung, Begründung, Folgen, spätere Neubewertung. Übernommen aus `docs/PROJEKT.md` Abschnitt 17.
 
-> Stand HC-00: Alle sechs Punkte sind bewusst **noch offen**. Laut Auftrag darf die Technologieentscheidung nicht ungeprüft festgelegt werden — hier wird nur dokumentiert, worüber noch zu entscheiden ist.
+> Stand nach HC-00-Commit (`e79d386`): ADR-001 bis ADR-006 sind verbindlich entschieden (Status „Angenommen"). Es wird weiterhin kein `package.json` und kein Produktivcode erzeugt — die Umsetzung beginnt erst mit HC-01. ADR-007 bis ADR-009 bleiben bewusst offen, sie betreffen spätere Phasen (HC-02, HC-10, HC-04).
 
-## ADR-001 — Datenbank: SQLite oder PostgreSQL
+## ADR-001 — SQLite als produktive Datenbank
 
-- **Ausgangslage:** Erste Version ist Einzelnutzer, SQLite wäre ausreichend. PostgreSQL wird nötig, sobald Mehrbenutzerfähigkeit, gleichzeitige Schreibzugriffe oder verteilter Betrieb absehbar sind.
+- **Datum:** 2026-07-22
+- **Ausgangslage:** Erste Version ist Einzelnutzer, ohne hohe Zahl gleichzeitiger Schreibzugriffe.
 - **Optionen:** SQLite / PostgreSQL.
-- **Entscheidung:** offen.
-- **Neubewertung:** vor HC-01 (Datenbankgrundlage) zu klären.
+- **Entscheidung:** HealthChron verwendet zunächst SQLite als produktive Datenbank.
+- **Begründung:**
+  - HealthChron ist zunächst eine persönliche Einzelnutzeranwendung.
+  - Es ist keine hohe Zahl gleichzeitiger Schreibzugriffe vorgesehen.
+  - SQLite reduziert Betriebs- und Wartungsaufwand.
+  - Backup und Wiederherstellung einer einzelnen Datenbankdatei sind einfach nachvollziehbar.
+  - Die Datenbankschicht soll so aufgebaut werden, dass eine spätere Migration auf PostgreSQL grundsätzlich möglich bleibt.
+- **Verbindliche Regel:** Es wird genau eine produktive SQLite-Datenbank für alle strukturierten HealthChron-Daten verwendet. Getrennte fachliche Datenbanken sind nicht zulässig. Eine technisch getrennte Testdatenbank ist erlaubt.
+- **Folgen:** Datenzugriffsschicht muss migrationsfähig entworfen werden (siehe ADR-006).
+- **Neubewertung:** Eine Migration auf PostgreSQL wird erst geprüft, wenn Mehrbenutzerbetrieb, hohe Parallelität oder eine verteilte Serverarchitektur benötigt werden.
+- **Status:** Angenommen
 
-## ADR-002 — Eigenständige Anwendung oder Integration in SymptoChron
+## ADR-002 — Eigenständige Anwendung (keine Integration in SymptoChron)
 
+- **Datum:** 2026-07-22
 - **Ausgangslage:** `[[symptochron]]` ist bereits eine produktive, private Gesundheits-App der Familie mit eigenem SecureStore/PIN-System. HealthChron könnte darauf aufbauen oder komplett getrennt bleiben.
 - **Optionen:** eigenständige Anwendung / Modul-Integration in SymptoChron.
-- **Entscheidung:** offen.
-- **Neubewertung:** vor HC-00 abgeschlossen bzw. spätestens vor HC-01.
+- **Entscheidung:** HealthChron wird als eigenständige Anwendung entwickelt und nicht als Modul in SymptoChron integriert.
+- **Begründung:**
+  - HealthChron und SymptoChron haben unterschiedliche fachliche Verantwortlichkeiten.
+  - HealthChron verwaltet Dokumentverknüpfungen, Arztbesuche, Fahrten, steuerliche Kosten, Medikamente und eine medizinische Zeitleiste.
+  - SymptoChron bleibt für Symptom- und Verlaufsdaten zuständig.
+  - Getrennte Anwendungen reduzieren Kopplung und erleichtern Wartung, Tests, Backups und Wiederherstellung.
+- **Folgen:** Eine spätere kontrollierte Verbindung über definierte Schnittstellen bleibt möglich, ist aber nicht Teil des aktuellen Umfangs.
+- **Neubewertung:** Nur bei explizitem neuem Bedarf für eine Verbindung zwischen beiden Anwendungen.
+- **Status:** Angenommen
 
-## ADR-003 — Authentifizierungsstrategie
+## ADR-003 — Paperless-ngx als Dokumentensystem
 
-- **Ausgangslage:** Mindestanforderungen aus `SICHERHEIT.md` (Anmeldung, sichere Sessions, CSRF, Brute-Force-Schutz) stehen fest, konkrete Umsetzung (z. B. Session-Cookies vs. Token, eigene Implementierung vs. Library) nicht.
-- **Optionen:** noch nicht ausgearbeitet.
+- **Datum:** 2026-07-22
+- **Ausgangslage:** Medizinische Originaldokumente sollen nicht doppelt gespeichert werden (Grundprinzip 3 aus `docs/PROJEKT.md`).
+- **Optionen:** Paperless-ngx als führendes Dokumentensystem / eigene Dokumentenverwaltung in HealthChron.
+- **Entscheidung:** Paperless-ngx bleibt das führende System für medizinische Dokumente, OCR, Volltextsuche und Dokumentdateien. HealthChron speichert keine zweite Kopie der Dokumentdateien.
+- **HealthChron speichert ausschließlich:**
+  - Paperless-Dokument-ID
+  - fachliche Zuordnung
+  - Verknüpfung zu Arztbesuchen, Medikamenten oder anderen HealthChron-Datensätzen
+  - optionale synchronisierte Metadaten, soweit sie für Anzeige und Suche erforderlich sind
+- **Folgen:** Die Paperless-Dokument-ID darf nicht als alleinige fachliche Information verwendet werden. Verknüpfungen müssen nachvollziehbar und auf ungültige beziehungsweise gelöschte Paperless-Dokumente prüfbar sein.
+- **Neubewertung:** vor HC-07 (Paperless-ngx-Integration).
+- **Status:** Angenommen
+
+## ADR-004 — Betriebsmodell
+
+- **Datum:** 2026-07-22
+- **Ausgangslage:** HealthChron verarbeitet hochsensible Gesundheitsdaten und muss lokal betreibbar bleiben (Grundprinzip 1).
+- **Optionen:** selbst gehostet / verpflichtender Cloud-Betrieb.
+- **Entscheidung:** HealthChron wird als lokal beziehungsweise selbst gehostete Webanwendung entwickelt.
+- **Grundregeln:**
+  - keine verpflichtenden externen Cloud-Dienste
+  - keine externen KI-Dienste für Gesundheitsdaten
+  - Zugriff im Produktivbetrieb nur über HTTPS
+  - zunächst Einzelnutzerbetrieb
+  - keine öffentliche Registrierung
+  - keine öffentliche, ungeschützte API
+  - Server und Benutzeroberfläche werden fachlich getrennt aufgebaut
+  - sensible Daten dürfen nicht in URLs, Logs oder Fehlermeldungen erscheinen
+- **Neubewertung:** bei Bedarf für Mehrbenutzerbetrieb (siehe auch ADR-001).
+- **Status:** Angenommen
+
+## ADR-005 — Schnittstelle zu Paperless-ngx
+
+- **Datum:** 2026-07-22
+- **Ausgangslage:** Anbindung an Paperless-ngx erfordert Zugangsdaten/Tokens, die laut `SICHERHEIT.md` nie im Repository landen dürfen.
+- **Optionen:** direkte API-Anbindung mit serverseitigem Secret-Handling / andere Integrationsform.
+- **Entscheidung:** Die Verbindung zu Paperless-ngx erfolgt ausschließlich über dessen API.
+- **Regeln für Zugangsdaten und Tokens:**
+  - niemals im Repository
+  - niemals in Frontend-Code
+  - niemals in Logs
+  - ausschließlich über serverseitige Umgebungsvariablen oder eine vergleichbare Secret-Verwaltung
+  - `.env`-Dateien müssen durch `.gitignore` ausgeschlossen sein
+  - eine `.env.example` darf nur Platzhalter und keine echten Zugangsdaten enthalten
+- **Neubewertung:** vor HC-07 (Paperless-ngx-Integration).
+- **Status:** Angenommen
+
+## ADR-006 — Technologieauswahl (Frontend, Backend, Datenzugriff, Tests)
+
+- **Datum:** 2026-07-22
+- **Ausgangslage:** Die konkrete Technologieauswahl ist noch nicht frei erfunden festgelegt worden. Es existiert kein `package.json` und kein Produktivcode.
+- **Betrachtete Optionen:**
+
+  | Bereich | Kandidat | Wartbarkeit | Typensicherheit | SQLite-Unterstützung | Migrationsfähigkeit | Testbarkeit | Sicherheitsrisiken | Abhängigkeiten | Langfristige Pflege |
+  |---|---|---|---|---|---|---|---|---|---|
+  | Frontend | React + TypeScript | hoch, großes Ökosystem | hoch | n/a | n/a | hoch (Testing Library, Vitest) | gering, sehr verbreitet, viele Sicherheitsupdates | groß, aber gut gepflegt | sehr wahrscheinlich, großer Marktanteil |
+  | Backend | Node.js + TypeScript | hoch, ein Sprachökosystem für Front-/Backend | hoch | gut (native und über Libraries) | abhängig von Datenzugriffsschicht | hoch (Vitest, Supertest-ähnliche API-Tests) | mittel, hängt stark von Abhängigkeitspflege ab | mittel bis groß | wahrscheinlich, breite Nutzerbasis |
+  | Datenzugriff | direkte SQLite-Schicht (z. B. `better-sqlite3`) | mittel, mehr Handarbeit bei Migrationen | mittel, Typen müssen manuell/über Zusatzwerkzeug gepflegt werden | sehr gut, nativ | manuell, erfordert eigene Migrationslogik | mittel, mehr eigener Testaufwand | gering, wenig Abstraktionsfläche | sehr gering | hoch, wenig externe Abhängigkeit |
+  | Datenzugriff | ORM (z. B. Drizzle oder Prisma) | hoch, weniger Boilerplate | hoch (generierte/typisierte Query-APIs) | gut bis sehr gut, je nach ORM | eingebaute Migrationswerkzeuge | hoch | mittel, zusätzliche Abhängigkeit als Angriffsfläche | mittel | abhängig von Projektpflege des ORM |
+  | Unit-/Integrationstests | Vitest | hoch | hoch (native TS-Unterstützung) | n/a | n/a | hoch | gering | gering bis mittel | sehr wahrscheinlich, aktiv gepflegt |
+  | E2E-Tests | Playwright | hoch | hoch (TS-API) | n/a | n/a | hoch | gering | mittel | sehr wahrscheinlich, aktiv gepflegt |
+
+- **Offener Punkt innerhalb der Auswahl:** direkte SQLite-Schicht vs. ORM war die einzige Stelle mit echtem Zielkonflikt (Kontrolle/Einfachheit vs. eingebaute Migrationswerkzeuge/Typensicherheit) — siehe finale Entscheidung unten.
+
+### Finale Entscheidung
+
+HealthChron verwendet:
+
+- TypeScript
+- React für das Frontend
+- Node.js für das Backend
+- SQLite als produktive Datenbank
+- `better-sqlite3` als SQLite-Treiber
+- Drizzle ORM als typisierte Datenbankschicht
+- Drizzle Kit für versionierte SQL-Migrationen
+- Vitest für Unit- und Integrationstests
+- Playwright für E2E-Tests
+
+Prisma wird nicht verwendet. Eine ausschließlich direkte, im gesamten Projekt verteilte `better-sqlite3`-Zugriffsschicht wird ebenfalls nicht verwendet.
+
+### Begründung
+
+Drizzle ORM wird ausgewählt, weil:
+
+- es eine typisierte TypeScript-Datenbankschicht bereitstellt,
+- es nah an SQL bleibt,
+- es SQLite und `better-sqlite3` direkt unterstützt,
+- Schemaänderungen über nachvollziehbare SQL-Migrationen verwaltet werden können,
+- die Datenbankstruktur weiterhin technisch prüfbar bleibt,
+- weniger eigene Mapper- und CRUD-Infrastruktur entwickelt werden muss,
+- es für eine lokale, selbst gehostete Einzelnutzeranwendung ausreichend schlank ist,
+- eine spätere Migration auf ein anderes relationales Datenbanksystem grundsätzlich nicht unnötig erschwert wird.
+
+`better-sqlite3` wird als Treiber verwendet, weil:
+
+- es eine einfache und kontrollierbare SQLite-Anbindung für Node.js bietet,
+- es Transaktionen unterstützt,
+- synchrone Zugriffe für den geplanten Einzelnutzerbetrieb akzeptabel sind,
+- es keine eigene Netzwerk- oder Cloud-Abhängigkeit einführt.
+
+Prisma wird nicht ausgewählt, weil:
+
+- es für dieses SQLite-zentrierte Einzelbenutzerprojekt eine größere Abstraktions- und Werkzeugschicht einführen würde,
+- HealthChron möglichst nah an nachvollziehbarem SQL bleiben soll,
+- Drizzle für die vorgesehenen Anforderungen ausreichend ist.
+
+Eine ausschließlich direkte SQLite-Schicht wird nicht ausgewählt, weil sonst Typisierung, Migrationen, Beziehungen, Mapper und wiederkehrende Abfragen weitgehend selbst entwickelt und dauerhaft gepflegt werden müssten.
+
+### Verbindliche Datenbankregeln
+
+**Zentrale Zugriffsschicht**
+
+- Alle produktiven Datenbankzugriffe erfolgen über eine zentrale serverseitige Datenbankschicht.
+- React beziehungsweise der Browser darf niemals direkt auf die SQLite-Datei zugreifen.
+- Direkte SQL-Abfragen außerhalb der zentralen Datenbankschicht sind nicht zulässig.
+- Ausnahmen gelten ausschließlich für versionierte Migrationen und klar begründete, zentral gekapselte Spezialabfragen.
+
+**Datenbankdatei**
+
+- Es gibt genau eine produktive SQLite-Datenbankdatei.
+- Eine technisch getrennte Testdatenbank ist zulässig.
+- Datenbankdateien dürfen nicht committed werden.
+- Der Pfad der Datenbank wird serverseitig konfiguriert.
+- Im Frontend darf kein Dateipfad der Datenbank bekannt sein.
+
+**Migrationen**
+
+- Jede Schemaänderung benötigt eine versionierte Migration.
+- Bereits angewendete Migrationen dürfen nicht nachträglich verändert werden.
+- Korrekturen erfolgen über eine neue Migration.
+- Migrationen werden vor der Anwendung auf einer Kopie beziehungsweise Testdatenbank geprüft.
+- Migrationen dürfen keine Gesundheitsdaten stillschweigend verwerfen.
+- Potenziell destruktive Migrationen benötigen eine dokumentierte Sicherungs- und Rückfallstrategie.
+- Die Datenbankversion muss technisch nachvollziehbar sein.
+
+**Transaktionen**
+
+Transaktionen sind mindestens erforderlich bei:
+
+- Arztbesuch mit Fahrt- und Kosteninformationen
+- Änderung einer Medikamentendosierung mit Historieneintrag
+- Importen
+- Restore-Vorgängen
+- Löschungen mit abhängigen Datensätzen
+- Änderungen mehrerer fachlich zusammengehöriger Tabellen
+
+Eine fachlich zusammengehörige Änderung muss vollständig erfolgreich sein oder vollständig zurückgerollt werden.
+
+**SQLite-Pragmas**
+
+Die endgültigen Laufzeit-Pragmas werden erst in HC-01 technisch festgelegt und getestet. Dabei sind mindestens zu prüfen: `foreign_keys`, `busy_timeout`, `journal_mode`, `synchronous`.
+
+Regeln:
+
+- Fremdschlüsselprüfung muss aktiviert sein (`foreign_keys = ON`).
+- WAL darf nicht allein aus Leistungsgründen aktiviert werden.
+- Bei aktiviertem WAL muss die Haltbarkeitseinstellung ausdrücklich geprüft werden.
+- Für Gesundheitsdaten hat Datenhaltbarkeit Vorrang vor maximaler Schreibgeschwindigkeit.
+- Die gewählten Pragmas müssen automatisiert getestet und dokumentiert werden.
+
+**Zeit- und Zahlenwerte**
+
+- Zeitstempel werden eindeutig und konsistent gespeichert.
+- Kalenderdaten ohne Uhrzeit werden von Zeitpunkten mit Uhrzeit getrennt behandelt.
+- Entfernungen werden nicht als unstrukturierter Text gespeichert.
+- Geldbeträge dürfen nicht als unkontrollierte Gleitkommazahlen gespeichert werden.
+- Die konkrete Speicherung von Geld, Entfernung und Dosierung wird in HC-01 im Datenmodell festgelegt.
+
+- **Neubewertung:** Die SQLite-Pragmas werden in HC-01 technisch festgelegt und getestet; das Datenmodell für Geld-/Entfernungs-/Dosierungswerte wird ebenfalls in HC-01 festgelegt. Die Grundsatzentscheidung Drizzle + better-sqlite3 selbst wird nur bei grundlegend geänderten Anforderungen (z. B. Mehrbenutzerbetrieb, siehe ADR-001) neu bewertet.
+- **Status:** Angenommen
+
+---
+
+## Weiterhin offene Entscheidungen (nicht Teil dieses Auftrags)
+
+## ADR-007 — Authentifizierungsstrategie
+
+- **Ausgangslage:** Mindestanforderungen aus `SICHERHEIT.md` (Anmeldung, sichere Sessions, CSRF, Brute-Force-Schutz) stehen fest, konkrete Umsetzung nicht.
 - **Entscheidung:** offen.
 - **Neubewertung:** vor HC-02 (Authentifizierung und Sicherheit).
+- **Status:** offen
 
-## ADR-004 — Backup-Verschlüsselung
+## ADR-008 — Backup-Verschlüsselung
 
 - **Ausgangslage:** Backups müssen dauerhaft wiederherstellbar sein, dürfen aber keine unverschlüsselten Gesundheitsdaten außerhalb der eigenen Infrastruktur enthalten.
-- **Optionen:** noch nicht ausgearbeitet.
 - **Entscheidung:** offen.
 - **Neubewertung:** vor HC-10 (Backup und Restore).
+- **Status:** offen
 
-## ADR-005 — PWA-Unterstützung
+## ADR-009 — PWA-Unterstützung
 
-- **Ausgangslage:** PROJEKT.md empfiehlt PWA-Fähigkeit erst nach stabiler Webversion.
-- **Optionen:** PWA von Anfang an / erst nach stabiler Webversion.
+- **Ausgangslage:** `docs/PROJEKT.md` empfiehlt PWA-Fähigkeit erst nach stabiler Webversion.
 - **Entscheidung:** offen, tendenziell „erst nach stabiler Webversion" gemäß Empfehlung.
 - **Neubewertung:** nach HC-04 (Arztbesuche und Kalender), wenn Kernfunktionen stehen.
-
-## ADR-006 — Trennung von Frontend und Backend
-
-- **Ausgangslage:** Empfehlung sieht getrennte API-Schicht vor (React/Vite-Frontend, Node.js/TS-Backend).
-- **Optionen:** monolithische App / getrennte Frontend- und Backend-Deployments.
-- **Entscheidung:** offen.
-- **Neubewertung:** vor HC-01, sobald Datenbank-Entscheidung (ADR-001) steht.
+- **Status:** offen

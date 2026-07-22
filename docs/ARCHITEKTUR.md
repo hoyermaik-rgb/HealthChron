@@ -1,8 +1,35 @@
 # HealthChron — Architektur
 
-> Stand HC-00: Dies ist der **Vorschlag** aus `docs/PROJEKT.md` Abschnitt 7/8. Die konkrete Technologieentscheidung ist noch **nicht** getroffen, siehe `docs/ENTSCHEIDUNGEN.md`. Nichts hiervon ist bereits implementiert.
+> Stand nach ADR-006 (`docs/ENTSCHEIDUNGEN.md`): Die Technologieauswahl ist verbindlich entschieden (React+TypeScript, Node.js+TypeScript, SQLite über Drizzle ORM + `better-sqlite3`, Vitest, Playwright). Es existiert weiterhin **kein** Produktivcode und kein `package.json` — die Umsetzung beginnt erst mit HC-01.
 
-## Komponenten (Zielbild)
+## Logische Architektur (nach ADR-006)
+
+```text
+Browser / React
+       |
+       | HTTPS / interne API
+       v
+Node.js-Backend
+       |
+       +-- Authentifizierung und Autorisierung
+       +-- HealthChron-Fachdienste
+       +-- Paperless-API-Integration
+       +-- Drizzle ORM
+               |
+               v
+         better-sqlite3
+               |
+               v
+         healthchron.db
+```
+
+- Die Datenbank ist ausschließlich serverseitig erreichbar; der Browser bzw. React-Code hat keinen direkten Zugriff auf `healthchron.db`.
+- Paperless-Zugangsdaten bleiben ausschließlich im Backend (siehe ADR-005).
+- Paperless-Dokumente werden nicht in HealthChron dupliziert (siehe ADR-003); die HealthChron-Datenbank speichert lediglich Verknüpfungen und strukturierte Fachdaten.
+- Die Frontend-/Backend-Trennung wird auch im Einzelnutzerbetrieb eingehalten.
+- Es wird zunächst **kein** Microservice-System aufgebaut — Backend bleibt ein zusammenhängender Node.js-Dienst.
+
+## Komponenten (Zielbild, Docker-Ebene)
 
 ```text
 Docker
@@ -28,27 +55,26 @@ Docker
     └── Paperless-Sicherung
 ```
 
-## Datenbank
+## Datenbank (entschieden, ADR-001 + ADR-006)
 
-- Für die erste Einzelnutzerversion kommt SQLite in Frage.
-- PostgreSQL ist vorzuziehen, sobald mehrere Benutzer, gleichzeitige Schreibzugriffe oder eine verteilte Erweiterung absehbar sind.
-- Konkrete Entscheidung: offen, siehe `ENTSCHEIDUNGEN.md`.
+- SQLite als einzige produktive Datenbank, Zugriff über `better-sqlite3` und Drizzle ORM, Migrationen über Drizzle Kit.
+- PostgreSQL wäre vorzuziehen, sobald mehrere Benutzer, gleichzeitige Schreibzugriffe oder eine verteilte Erweiterung absehbar sind — aktuell nicht der Fall.
+- Verbindliche Datenbankregeln (zentrale Zugriffsschicht, Migrationen, Transaktionen, Pragmas, Zeit-/Zahlenwerte): siehe `ENTSCHEIDUNGEN.md` ADR-006.
 
-## Frontend (empfohlen, nicht final)
+## Frontend (entschieden, ADR-006)
 
-- React, TypeScript, Vite
+- React, TypeScript
 - responsive Weboberfläche
-- PWA-Fähigkeit erst nach stabiler Webversion
+- PWA-Fähigkeit erst nach stabiler Webversion (ADR-009)
 
-## Backend (empfohlen, nicht final)
+## Backend (entschieden, ADR-006)
 
 - Node.js, TypeScript
-- klar getrennte API-Schicht
-- Datenbankmigrationen
+- klar getrennte API-Schicht, keine direkte DB-Erreichbarkeit vom Frontend
+- Drizzle ORM + `better-sqlite3` für den Datenzugriff, Drizzle Kit für Migrationen
 - zentrale Validierung
-- strukturierte Fehlerbehandlung
+- strukturierte Fehlerbehandlung (keine ungefilterten Datenbankfehler ans Frontend, siehe `SICHERHEIT.md`)
 - Audit-Logging
-- Eine alternative Backend-Technologie ist zulässig, muss aber vor Umsetzung schriftlich begründet werden (`ENTSCHEIDUNGEN.md`).
 
 ## Paperless-ngx-Anbindung
 
