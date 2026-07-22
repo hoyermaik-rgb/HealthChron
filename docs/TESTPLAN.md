@@ -27,6 +27,20 @@ Zusätzlich je nach Änderung:
 
 Fehlgeschlagene Prüfungen dürfen nicht verschwiegen werden.
 
+## Konkrete Skript-Entsprechung (seit HC-01)
+
+| Generischer Begriff       | Tatsächliches Skript                                                       |
+| ------------------------- | -------------------------------------------------------------------------- |
+| `npm run lint`            | `npm run lint` (ESLint über das gesamte Repo)                              |
+| `npm test`                | `npm test` (Unit + Integration, Backend + Frontend)                        |
+| Nur Unit-Tests            | `npm run test:unit`                                                        |
+| Nur Integrationstests     | `npm run test:integration` (nur Backend, DB/API)                           |
+| E2E-Test                  | `npm run test:e2e` (Playwright, baut + migriert eine eigene Testdatenbank) |
+| `npm run build`           | `npm run build` (Backend + Frontend)                                       |
+| Formatprüfung             | `npm run format:check`                                                     |
+| Datenbankmigration testen | `npm run db:migrate`, `npm run db:check`                                   |
+| Docker-Build              | `docker compose build`                                                     |
+
 ## Definition of Done
 
 Eine Aufgabe gilt nur dann als abgeschlossen, wenn:
@@ -53,6 +67,7 @@ Jeder Bericht unter `docs/fortschritt/HC-XX.md` folgt diesem Schema:
 # HC-XX.X – Titel
 
 ## Status
+
 Abgeschlossen / Teilweise abgeschlossen / Blockiert
 
 ## Ziel
@@ -74,6 +89,7 @@ Abgeschlossen / Teilweise abgeschlossen / Blockiert
 ## Restrisiken
 
 ## Commit-Status
+
 Nicht committed / committed / gepusht
 ```
 

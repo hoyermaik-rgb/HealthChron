@@ -2,7 +2,7 @@
 
 Format pro Entscheidung: Datum, Ausgangslage, betrachtete Optionen, Entscheidung, Begründung, Folgen, spätere Neubewertung. Übernommen aus `docs/PROJEKT.md` Abschnitt 17.
 
-> Stand nach HC-00-Commit (`e79d386`): ADR-001 bis ADR-006 sind verbindlich entschieden (Status „Angenommen"). Es wird weiterhin kein `package.json` und kein Produktivcode erzeugt — die Umsetzung beginnt erst mit HC-01. ADR-007 bis ADR-009 bleiben bewusst offen, sie betreffen spätere Phasen (HC-02, HC-10, HC-04).
+> Stand nach HC-01 (technisches Fundament): ADR-001 bis ADR-006 sind verbindlich entschieden (Status „Angenommen") und als technisches Grundgerüst umgesetzt (siehe `docs/fortschritt/HC-01.md`). ADR-007 bis ADR-009 bleiben bewusst offen, sie betreffen spätere Phasen (HC-03, HC-11, HC-05 — Nummerierung nach `docs/ROADMAP.md`, dort seit HC-01 um eins verschoben gegenüber `docs/PROJEKT.md` Abschnitt 14).
 
 ## ADR-001 — SQLite als produktive Datenbank
 
@@ -48,7 +48,7 @@ Format pro Entscheidung: Datum, Ausgangslage, betrachtete Optionen, Entscheidung
   - Verknüpfung zu Arztbesuchen, Medikamenten oder anderen HealthChron-Datensätzen
   - optionale synchronisierte Metadaten, soweit sie für Anzeige und Suche erforderlich sind
 - **Folgen:** Die Paperless-Dokument-ID darf nicht als alleinige fachliche Information verwendet werden. Verknüpfungen müssen nachvollziehbar und auf ungültige beziehungsweise gelöschte Paperless-Dokumente prüfbar sein.
-- **Neubewertung:** vor HC-07 (Paperless-ngx-Integration).
+- **Neubewertung:** vor HC-08 (Paperless-ngx-Integration, siehe docs/ROADMAP.md).
 - **Status:** Angenommen
 
 ## ADR-004 — Betriebsmodell
@@ -82,7 +82,7 @@ Format pro Entscheidung: Datum, Ausgangslage, betrachtete Optionen, Entscheidung
   - ausschließlich über serverseitige Umgebungsvariablen oder eine vergleichbare Secret-Verwaltung
   - `.env`-Dateien müssen durch `.gitignore` ausgeschlossen sein
   - eine `.env.example` darf nur Platzhalter und keine echten Zugangsdaten enthalten
-- **Neubewertung:** vor HC-07 (Paperless-ngx-Integration).
+- **Neubewertung:** vor HC-08 (Paperless-ngx-Integration, siehe docs/ROADMAP.md).
 - **Status:** Angenommen
 
 ## ADR-006 — Technologieauswahl (Frontend, Backend, Datenzugriff, Tests)
@@ -91,14 +91,14 @@ Format pro Entscheidung: Datum, Ausgangslage, betrachtete Optionen, Entscheidung
 - **Ausgangslage:** Die konkrete Technologieauswahl ist noch nicht frei erfunden festgelegt worden. Es existiert kein `package.json` und kein Produktivcode.
 - **Betrachtete Optionen:**
 
-  | Bereich | Kandidat | Wartbarkeit | Typensicherheit | SQLite-Unterstützung | Migrationsfähigkeit | Testbarkeit | Sicherheitsrisiken | Abhängigkeiten | Langfristige Pflege |
-  |---|---|---|---|---|---|---|---|---|---|
-  | Frontend | React + TypeScript | hoch, großes Ökosystem | hoch | n/a | n/a | hoch (Testing Library, Vitest) | gering, sehr verbreitet, viele Sicherheitsupdates | groß, aber gut gepflegt | sehr wahrscheinlich, großer Marktanteil |
-  | Backend | Node.js + TypeScript | hoch, ein Sprachökosystem für Front-/Backend | hoch | gut (native und über Libraries) | abhängig von Datenzugriffsschicht | hoch (Vitest, Supertest-ähnliche API-Tests) | mittel, hängt stark von Abhängigkeitspflege ab | mittel bis groß | wahrscheinlich, breite Nutzerbasis |
-  | Datenzugriff | direkte SQLite-Schicht (z. B. `better-sqlite3`) | mittel, mehr Handarbeit bei Migrationen | mittel, Typen müssen manuell/über Zusatzwerkzeug gepflegt werden | sehr gut, nativ | manuell, erfordert eigene Migrationslogik | mittel, mehr eigener Testaufwand | gering, wenig Abstraktionsfläche | sehr gering | hoch, wenig externe Abhängigkeit |
-  | Datenzugriff | ORM (z. B. Drizzle oder Prisma) | hoch, weniger Boilerplate | hoch (generierte/typisierte Query-APIs) | gut bis sehr gut, je nach ORM | eingebaute Migrationswerkzeuge | hoch | mittel, zusätzliche Abhängigkeit als Angriffsfläche | mittel | abhängig von Projektpflege des ORM |
-  | Unit-/Integrationstests | Vitest | hoch | hoch (native TS-Unterstützung) | n/a | n/a | hoch | gering | gering bis mittel | sehr wahrscheinlich, aktiv gepflegt |
-  | E2E-Tests | Playwright | hoch | hoch (TS-API) | n/a | n/a | hoch | gering | mittel | sehr wahrscheinlich, aktiv gepflegt |
+  | Bereich                 | Kandidat                                        | Wartbarkeit                                  | Typensicherheit                                                  | SQLite-Unterstützung            | Migrationsfähigkeit                       | Testbarkeit                                 | Sicherheitsrisiken                                  | Abhängigkeiten          | Langfristige Pflege                     |
+  | ----------------------- | ----------------------------------------------- | -------------------------------------------- | ---------------------------------------------------------------- | ------------------------------- | ----------------------------------------- | ------------------------------------------- | --------------------------------------------------- | ----------------------- | --------------------------------------- |
+  | Frontend                | React + TypeScript                              | hoch, großes Ökosystem                       | hoch                                                             | n/a                             | n/a                                       | hoch (Testing Library, Vitest)              | gering, sehr verbreitet, viele Sicherheitsupdates   | groß, aber gut gepflegt | sehr wahrscheinlich, großer Marktanteil |
+  | Backend                 | Node.js + TypeScript                            | hoch, ein Sprachökosystem für Front-/Backend | hoch                                                             | gut (native und über Libraries) | abhängig von Datenzugriffsschicht         | hoch (Vitest, Supertest-ähnliche API-Tests) | mittel, hängt stark von Abhängigkeitspflege ab      | mittel bis groß         | wahrscheinlich, breite Nutzerbasis      |
+  | Datenzugriff            | direkte SQLite-Schicht (z. B. `better-sqlite3`) | mittel, mehr Handarbeit bei Migrationen      | mittel, Typen müssen manuell/über Zusatzwerkzeug gepflegt werden | sehr gut, nativ                 | manuell, erfordert eigene Migrationslogik | mittel, mehr eigener Testaufwand            | gering, wenig Abstraktionsfläche                    | sehr gering             | hoch, wenig externe Abhängigkeit        |
+  | Datenzugriff            | ORM (z. B. Drizzle oder Prisma)                 | hoch, weniger Boilerplate                    | hoch (generierte/typisierte Query-APIs)                          | gut bis sehr gut, je nach ORM   | eingebaute Migrationswerkzeuge            | hoch                                        | mittel, zusätzliche Abhängigkeit als Angriffsfläche | mittel                  | abhängig von Projektpflege des ORM      |
+  | Unit-/Integrationstests | Vitest                                          | hoch                                         | hoch (native TS-Unterstützung)                                   | n/a                             | n/a                                       | hoch                                        | gering                                              | gering bis mittel       | sehr wahrscheinlich, aktiv gepflegt     |
+  | E2E-Tests               | Playwright                                      | hoch                                         | hoch (TS-API)                                                    | n/a                             | n/a                                       | hoch                                        | gering                                              | mittel                  | sehr wahrscheinlich, aktiv gepflegt     |
 
 - **Offener Punkt innerhalb der Auswahl:** direkte SQLite-Schicht vs. ORM war die einzige Stelle mit echtem Zielkonflikt (Kontrolle/Einfachheit vs. eingebaute Migrationswerkzeuge/Typensicherheit) — siehe finale Entscheidung unten.
 
@@ -217,19 +217,19 @@ Regeln:
 
 - **Ausgangslage:** Mindestanforderungen aus `SICHERHEIT.md` (Anmeldung, sichere Sessions, CSRF, Brute-Force-Schutz) stehen fest, konkrete Umsetzung nicht.
 - **Entscheidung:** offen.
-- **Neubewertung:** vor HC-02 (Authentifizierung und Sicherheit).
+- **Neubewertung:** vor HC-03 (Authentifizierung und Sicherheit, siehe docs/ROADMAP.md).
 - **Status:** offen
 
 ## ADR-008 — Backup-Verschlüsselung
 
 - **Ausgangslage:** Backups müssen dauerhaft wiederherstellbar sein, dürfen aber keine unverschlüsselten Gesundheitsdaten außerhalb der eigenen Infrastruktur enthalten.
 - **Entscheidung:** offen.
-- **Neubewertung:** vor HC-10 (Backup und Restore).
+- **Neubewertung:** vor HC-11 (Backup und Restore, siehe docs/ROADMAP.md).
 - **Status:** offen
 
 ## ADR-009 — PWA-Unterstützung
 
 - **Ausgangslage:** `docs/PROJEKT.md` empfiehlt PWA-Fähigkeit erst nach stabiler Webversion.
 - **Entscheidung:** offen, tendenziell „erst nach stabiler Webversion" gemäß Empfehlung.
-- **Neubewertung:** nach HC-04 (Arztbesuche und Kalender), wenn Kernfunktionen stehen.
+- **Neubewertung:** nach HC-05 (Arztbesuche und Kalender, siehe docs/ROADMAP.md), wenn Kernfunktionen stehen.
 - **Status:** offen

@@ -1,6 +1,7 @@
 # HC-00-ADR – Architekturgrundentscheidungen nach HC-00
 
 ## Status
+
 Abgeschlossen (ADR-001 bis ADR-006 angenommen)
 
 ## Ausgangslage
@@ -9,14 +10,14 @@ Nach dem HC-00-Basiscommit (`e79d386`, „docs: establish HealthChron project fo
 
 ## Getroffene Entscheidungen
 
-| ADR | Thema | Entscheidung | Status |
-|---|---|---|---|
-| ADR-001 | Datenbank | SQLite als produktive Datenbank | Angenommen |
-| ADR-002 | Anwendungsabgrenzung | Eigenständige Anwendung, keine Integration in SymptoChron | Angenommen |
-| ADR-003 | Dokumentensystem | Paperless-ngx bleibt führend, keine Dokument-Duplizierung | Angenommen |
-| ADR-004 | Betriebsmodell | Lokal/selbst gehostet, Einzelnutzer, HTTPS-only, keine öffentliche API | Angenommen |
-| ADR-005 | Paperless-Schnittstelle | Ausschließlich über Paperless-API, Secrets nie im Repo/Frontend/Logs | Angenommen |
-| ADR-006 | Technologieauswahl | TypeScript, React (Frontend), Node.js (Backend), SQLite über Drizzle ORM + `better-sqlite3`, Drizzle Kit (Migrationen), Vitest, Playwright. Prisma und reine direkte SQLite-Schicht verworfen. | **Angenommen** |
+| ADR     | Thema                   | Entscheidung                                                                                                                                                                                   | Status         |
+| ------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
+| ADR-001 | Datenbank               | SQLite als produktive Datenbank                                                                                                                                                                | Angenommen     |
+| ADR-002 | Anwendungsabgrenzung    | Eigenständige Anwendung, keine Integration in SymptoChron                                                                                                                                      | Angenommen     |
+| ADR-003 | Dokumentensystem        | Paperless-ngx bleibt führend, keine Dokument-Duplizierung                                                                                                                                      | Angenommen     |
+| ADR-004 | Betriebsmodell          | Lokal/selbst gehostet, Einzelnutzer, HTTPS-only, keine öffentliche API                                                                                                                         | Angenommen     |
+| ADR-005 | Paperless-Schnittstelle | Ausschließlich über Paperless-API, Secrets nie im Repo/Frontend/Logs                                                                                                                           | Angenommen     |
+| ADR-006 | Technologieauswahl      | TypeScript, React (Frontend), Node.js (Backend), SQLite über Drizzle ORM + `better-sqlite3`, Drizzle Kit (Migrationen), Vitest, Playwright. Prisma und reine direkte SQLite-Schicht verworfen. | **Angenommen** |
 
 ## Gewählter Technologie-Stack (ADR-006, final)
 
@@ -126,4 +127,5 @@ Alle sechs Architekturgrundentscheidungen (ADR-001 bis ADR-006) sind verbindlich
 Drei neue, spezifisch aus ADR-006 folgende Risiken in `docs/RISIKEN.md` ergänzt (gleichzeitige SQLite-Schreibzugriffe, native `better-sqlite3`-Abhängigkeit, fehlerhafte Migrationen) — alle Status „offen", noch nicht wirksam, da kein Code existiert. Die ursprünglichen zehn Risiken bleiben unverändert.
 
 ## Commit-Status
+
 Nicht committed (wird unmittelbar nach diesem Bericht in einem eigenen Commit zusammengefasst)

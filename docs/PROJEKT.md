@@ -800,6 +800,7 @@ Jeder Bericht soll folgendes Schema verwenden:
 # HC-XX.X – Titel
 
 ## Status
+
 Abgeschlossen / Teilweise abgeschlossen / Blockiert
 
 ## Ziel
@@ -821,6 +822,7 @@ Abgeschlossen / Teilweise abgeschlossen / Blockiert
 ## Restrisiken
 
 ## Commit-Status
+
 Nicht committed / committed / gepusht
 ```
 

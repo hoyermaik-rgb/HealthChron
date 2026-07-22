@@ -1,6 +1,24 @@
 # HealthChron — Architektur
 
-> Stand nach ADR-006 (`docs/ENTSCHEIDUNGEN.md`): Die Technologieauswahl ist verbindlich entschieden (React+TypeScript, Node.js+TypeScript, SQLite über Drizzle ORM + `better-sqlite3`, Vitest, Playwright). Es existiert weiterhin **kein** Produktivcode und kein `package.json` — die Umsetzung beginnt erst mit HC-01.
+> Stand nach HC-01 (technisches Fundament): Das in ADR-006 (`docs/ENTSCHEIDUNGEN.md`) entschiedene Zielbild ist als Grundgerüst umgesetzt — Monorepo mit `backend/`, `frontend/`, `shared/`, lauffähige API (`/api/health`, `/api/version`, `/api/config`), migrierte SQLite-Datenbank mit zwei technischen Tabellen (`settings`, `audit_log`), minimales React-Frontend, Docker-Setup. Es existiert weiterhin **keine medizinische Fachlogik** — siehe `docs/fortschritt/HC-01.md`.
+
+## Node.js-Version
+
+Verbindlich: Node.js **v24 (LTS „Krypton")**, siehe `engines.node` in `package.json` und `README.md`. Kompatibel mit `better-sqlite3`, Drizzle, Vite, Vitest und Playwright (siehe `docs/fortschritt/HC-01.md`, Abschnitt „Node.js- und Paketgrundlage").
+
+## Projektstruktur (Monorepo, seit HC-01)
+
+```text
+healthchron/
+├── backend/    Express-API, Drizzle-Schema/Migrationen, Konfiguration, Logging
+├── frontend/   React-Statusseite (Vite)
+├── shared/     gemeinsame API-Vertragstypen (HealthResponse, VersionResponse, PublicConfigResponse)
+├── tests/e2e/  Playwright-E2E-Tests
+├── data/       SQLite-Datenbankdatei (nicht committed, siehe .gitignore)
+└── docs/       Dokumentation (dieses Verzeichnis)
+```
+
+npm-Workspaces (`shared`, `backend`, `frontend`); Details und Begründung für Abweichungen von der ursprünglich vorgeschlagenen Struktur: `docs/fortschritt/HC-01.md`.
 
 ## Logische Architektur (nach ADR-006)
 
@@ -82,7 +100,16 @@ Docker
 - Zugangsdaten niemals im Quellcode oder in Git, ausschließlich über Umgebungsvariablen oder Secret-Dateien.
 - HealthChron speichert nur: Paperless-Dokument-ID, optionale lokale Metadaten, Zuordnung zum HealthChron-Datensatz. Keine Dokument-Duplizierung.
 
-## Vorgeschlagenes Datenmodell (Tabellen)
+## Datenmodell
+
+### Bereits angelegt (HC-01, rein technisch)
+
+- `settings` — technische Anwendungseinstellungen (key/value, kein Gesundheitsbezug).
+- `audit_log` — technische Grundlage für Audit-Logging, fachliches Konzept folgt später.
+
+Eine separate `schema_migrations`-Tabelle wurde bewusst **nicht** angelegt: Drizzle führt bereits eine eigene Migrationshistorie (`__drizzle_migrations`), eine zweite parallele Versionsverwaltung wäre eine widersprüchliche Doppelung (siehe `docs/fortschritt/HC-01.md`, Abschnitt „Migrationsstrategie").
+
+### Vorgeschlagen für spätere Phasen (noch nicht angelegt)
 
 ```text
 users
@@ -99,11 +126,8 @@ diagnoses
 appointment_diagnoses
 health_events
 paperless_documents_cache
-settings
 tax_rates
-audit_log
 backup_history
-schema_migrations
 ```
 
 Wichtige Beziehungen:

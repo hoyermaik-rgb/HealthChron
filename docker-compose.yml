@@ -1,0 +1,32 @@
+services:
+  healthchron:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: healthchron:0.1.0
+    ports:
+      - "${HEALTHCHRON_PORT:-3000}:3000"
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      HOST: 0.0.0.0
+      HEALTHCHRON_DATABASE_PATH: /app/data/healthchron.db
+      LOG_LEVEL: info
+    volumes:
+      - healthchron-data:/app/data
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/api/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      start_period: 15s
+      retries: 3
+    restart: unless-stopped
+
+volumes:
+  healthchron-data:

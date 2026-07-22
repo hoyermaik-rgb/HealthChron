@@ -3,13 +3,27 @@
 .env.*
 !.env.example
 
-# Lokale Datenbanken
+# Lokale Datenbanken (WAL/SHM-Sidecars vorsorglich mit ausgeschlossen)
 *.db
+*.db-wal
+*.db-shm
 *.sqlite
 *.sqlite3
+data/*
+!data/.gitkeep
 
-# Build-Artefakte (sobald Technologieentscheidung getroffen ist)
+# Node/Build-Artefakte
 node_modules/
 dist/
 build/
 *.log
+coverage/
+
+# Playwright
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+
+# Editor/OS
+.DS_Store

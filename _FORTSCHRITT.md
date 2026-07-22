@@ -24,12 +24,18 @@ HealthChron (Arbeitstitel, noch nicht final) ist eine persönliche, selbst gehos
 
 ### Schlüsseldateien & Orte
 
-| Was | Wo |
-|---|---|
-| Vollständige Projektspezifikation (Roadmap HC-00…HC-11, Datenmodell, Sicherheitsanforderungen) | `docs/PROJEKT.md` |
-| Roadmap, Architektur, Sicherheit, Testplan, Risiken, Entscheidungen | `docs/ROADMAP.md`, `docs/ARCHITEKTUR.md`, `docs/SICHERHEIT.md`, `docs/TESTPLAN.md`, `docs/RISIKEN.md`, `docs/ENTSCHEIDUNGEN.md` |
-| Fortschrittsberichte pro Roadmap-Aufgabe | `docs/fortschritt/HC-XX.md` |
-| Code | TODO: noch nicht vorhanden — Technologieentscheidung ist getroffen (ADR-006: React/TS, Node/TS, Drizzle ORM + better-sqlite3, Vitest, Playwright), Umsetzung beginnt erst mit HC-01 |
+| Was                                                                                         | Wo                                                                                                           |
+| ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Vollständige Projektspezifikation (Original-Roadmap, Datenmodell, Sicherheitsanforderungen) | `docs/PROJEKT.md` (Original, unverändert — eigene Nummerierung)                                              |
+| Aktuelle Roadmap (umnummeriert seit HC-01)                                                  | `docs/ROADMAP.md`                                                                                            |
+| Architektur, Sicherheit, Testplan, Risiken, Entscheidungen                                  | `docs/ARCHITEKTUR.md`, `docs/SICHERHEIT.md`, `docs/TESTPLAN.md`, `docs/RISIKEN.md`, `docs/ENTSCHEIDUNGEN.md` |
+| Fortschrittsberichte pro Roadmap-Aufgabe                                                    | `docs/fortschritt/HC-XX.md`                                                                                  |
+| Fachliche Spezifikations-Stubs                                                              | `docs/specs/*.md` (noch nicht ausgefüllt)                                                                    |
+| Backend (Express, Drizzle, SQLite)                                                          | `backend/src/` (Einstieg: `server.ts`, `app.ts`)                                                             |
+| Frontend (React-Statusseite)                                                                | `frontend/src/` (Einstieg: `main.tsx`, `pages/StatusPage.tsx`)                                               |
+| Gemeinsame API-Vertragstypen                                                                | `shared/src/`                                                                                                |
+| Docker                                                                                      | `Dockerfile`, `docker-compose.yml`                                                                           |
+| Lokal starten                                                                               | `npm install && npm run db:migrate && npm run dev` (siehe `README.md`)                                       |
 
 ### Regeln & Grenzen
 
@@ -39,7 +45,10 @@ HealthChron (Arbeitstitel, noch nicht final) ist eine persönliche, selbst gehos
 - Keine Commits/Pushes ohne ausdrücklichen Auftrag; jede Datenbankänderung braucht eine Migration, bestehende Migrationen nachträglich nicht mehr ändern sobald produktiv genutzt.
 - Eigenes Git-Repo seit HC-00 vorhanden (nicht mehr Teil des Cockpit-Home-Repos).
 - ADR-001 bis ADR-006 in `docs/ENTSCHEIDUNGEN.md` sind verbindlich („Angenommen") — insbesondere SQLite als DB, eigenständige Anwendung (kein SymptoChron-Modul), Drizzle ORM + `better-sqlite3` (kein Prisma, keine reine SQL-Schicht) nicht ohne neue Entscheidung revidieren.
-- Alle produktiven DB-Zugriffe ausschließlich über die zentrale serverseitige Datenbankschicht, nie direkt aus React/Browser (siehe ADR-006).
+- Alle produktiven DB-Zugriffe ausschließlich über die zentrale serverseitige Datenbankschicht (`backend/src/database/`), nie direkt aus React/Browser (siehe ADR-006).
+- `docs/ROADMAP.md`-Nummerierung ist seit HC-01 um eins gegenüber `docs/PROJEKT.md` Abschnitt 14 verschoben (siehe Hinweis am Anfang von `docs/ROADMAP.md`) — `docs/PROJEKT.md` selbst nicht umnummerieren.
+- Noch keine medizinische Fachlogik, keine Ärzte-/Arztbesuchs-/Medikamenten-Tabellen — nur `settings`/`audit_log` (rein technisch).
+- Migrationen laufen explizit (`npm run db:migrate`), Server bricht Start bei nicht migriertem Schema ab — keine automatische Migration beim Produktivstart einführen ohne neue Entscheidung.
 - Neue Ideen zuerst gegen Erfolgskriterien & Nicht-Ziele prüfen. Passt es nicht: als Backlog-Punkt unter „Offene Fragen" parken, nicht ungefragt umsetzen.
 
 ---
@@ -48,23 +57,25 @@ HealthChron (Arbeitstitel, noch nicht final) ist eine persönliche, selbst gehos
 
 ### Aktueller Stand
 
-- HC-00 (Projektgrundlage) abgeschlossen und committed (`e79d386`).
-- Alle sechs Architekturgrundentscheidungen verbindlich entschieden (Status „Angenommen"): SQLite, eigenständige Anwendung, Paperless-ngx als Dokumentensystem, Betriebsmodell, Paperless-Schnittstelle, Technologieauswahl (React/TS, Node/TS, Drizzle ORM + `better-sqlite3`, Vitest, Playwright). Diese ADR-Änderungen sind noch **uncommitted**.
-- Weiterhin kein Code, kein `package.json`. HC-01 noch nicht begonnen.
+- HC-01 (technisches Fundament) umgesetzt und vollständig verifiziert: Monorepo (backend/frontend/shared), API (`/api/health`, `/api/version`, `/api/config`), SQLite über Drizzle ORM + `better-sqlite3` mit erster Migration, React-Statusseite, Docker (Build/Migrate/Healthcheck/Datenpersistenz getestet), 34 Tests grün, Lint/Format sauber. Noch **uncommitted**.
+- Roadmap umnummeriert: HC-01 „Technisches Fundament" neu eingeschoben, alle Original-Phasen aus `docs/PROJEKT.md` um eins verschoben (siehe `docs/ROADMAP.md`).
+- Keine medizinische Fachlogik. HC-02 (neue Nummerierung, fachliche Stammdaten) noch nicht begonnen.
 
 ### Nächster Schritt
 
-HC-00-ADR committen; anschließend HC-01 — technisches Grundgerüst und Datenbankbasis beginnen.
+HC-01 committen (`feat: establish HealthChron technical foundation HC-01`); anschließend HC-02 — fachliche Stammdaten (Datenbankschema für Ärzte, Einrichtungen, Arztbesuche, Medikamente) spezifizieren und umsetzen.
 
 ### Offene Fragen / Blocker / Backlog
 
-- [ ] ADR-007–009: Auth-Strategie, Backup-Verschlüsselung, PWA-Zeitpunkt (jeweils erst vor der zugehörigen Phase relevant, kein aktueller Blocker).
-- [ ] ADR-Änderungen (`docs/ENTSCHEIDUNGEN.md`, `docs/ROADMAP.md`, `docs/ARCHITEKTUR.md`, `docs/SICHERHEIT.md`, `docs/RISIKEN.md`, Berichte) noch nicht committed — nur auf expliziten Auftrag.
+- [ ] ADR-007–009: Auth-Strategie (vor HC-03), Backup-Verschlüsselung (vor HC-11), PWA-Zeitpunkt (nach HC-05) — kein aktueller Blocker.
+- [ ] `journal_mode` (aktuell „delete") vor HC-11 „Backup und Restore" gegen WAL neu bewerten (siehe `docs/RISIKEN.md`).
+- [ ] Dev-Tooling-Sicherheitslücken (esbuild/Vite/Vitest, Risiko 14 in `docs/RISIKEN.md`) — Fix erfordert Major-Upgrade, noch nicht eingeplant.
+- [ ] HC-01-Änderungen noch nicht committed — nur auf expliziten Auftrag.
 
 ### Log (neueste zuerst — max. 10 Einträge à max. 3 Zeilen)
 
-- **2026-07-22** — ADR-006 final entschieden (Drizzle ORM + better-sqlite3, kein Prisma). Alle 6 Architekturgrundentscheidungen abgeschlossen. Noch nicht committed.
-- **2026-07-22** — ADR-001 bis ADR-005 verbindlich entschieden, ADR-006 als Vergleich vorbereitet.
+- **2026-07-22** — HC-01 umgesetzt: Monorepo, API, SQLite/Drizzle, Frontend, Docker, 34 Tests grün. Roadmap umnummeriert. Noch nicht committed.
+- **2026-07-22** — ADR-006 final entschieden (Drizzle ORM + better-sqlite3, kein Prisma). Alle 6 Architekturgrundentscheidungen abgeschlossen, committed (`efeeea4`).
 - **2026-07-22** — HC-00-Basiscommit `e79d386` erstellt.
 - **2026-07-22** — HC-00 umgesetzt: Repo initialisiert, Doku-Struktur (`docs/`) angelegt.
 - **2026-07-22** — Projekt ins Cockpit aufgenommen, `_FORTSCHRITT.md` angelegt.
@@ -74,10 +85,12 @@ HC-00-ADR committen; anschließend HC-01 — technisches Grundgerüst und Datenb
 ## Cockpit-Kurzfassung (wird von `/cockpit` gelesen)
 
 <!-- cockpit:summary -->
+
 - **Status:** 🟢 aktiv
-- **Stand:** HC-00 committed (`e79d386`). Alle 6 Architekturgrundentscheidungen entschieden (SQLite, eigenständig, Paperless-ngx, Betriebsmodell, Paperless-Schnittstelle, React/Node/Drizzle+better-sqlite3/Vitest/Playwright), noch uncommitted. Kein Code, HC-01 noch nicht begonnen.
-- **Nächster Schritt:** HC-00-ADR committen, danach HC-01 (Datenbankgrundlage) starten.
+- **Stand:** HC-01 (technisches Fundament) umgesetzt und verifiziert (API, SQLite/Drizzle, Frontend, Docker, 34 Tests grün), noch uncommitted. Keine medizinische Fachlogik.
+- **Nächster Schritt:** HC-01 committen, danach HC-02 (fachliche Stammdaten) starten.
 - **Priorität:** P3
+
 <!-- /cockpit:summary -->
 
 ---

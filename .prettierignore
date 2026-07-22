@@ -1,0 +1,9 @@
+node_modules
+dist
+build
+coverage
+playwright-report
+test-results
+data
+backend/src/database/migrations
+package-lock.json

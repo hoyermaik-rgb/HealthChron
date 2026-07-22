@@ -1,0 +1,14 @@
+**/node_modules
+**/dist
+**/build
+**/coverage
+**/playwright-report
+**/test-results
+.git
+data
+*.db
+*.db-wal
+*.db-shm
+.env
+.env.*
+!.env.example
