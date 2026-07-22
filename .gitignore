@@ -1,0 +1,15 @@
+# Secrets und lokale Konfiguration (SICHERHEIT.md: niemals im Repository)
+.env
+.env.*
+!.env.example
+
+# Lokale Datenbanken
+*.db
+*.sqlite
+*.sqlite3
+
+# Build-Artefakte (sobald Technologieentscheidung getroffen ist)
+node_modules/
+dist/
+build/
+*.log

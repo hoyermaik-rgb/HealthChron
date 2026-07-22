@@ -1,0 +1,62 @@
+# HealthChron — Sicherheitsgrundregeln
+
+Übernommen aus `docs/PROJEKT.md` Abschnitte 3 und 9. Gilt für das gesamte Projekt ab HC-00, unabhängig von der konkreten Technologiewahl.
+
+## Grundprinzipien
+
+1. **Local First** — alle Gesundheitsdaten ausschließlich auf eigener Infrastruktur.
+2. **Keine externen Gesundheitsdaten-Dienste** — keine ungefragte Übertragung an externe KI-, OCR-, Analyse- oder Cloud-Dienste.
+3. **Paperless-ngx bleibt Dokumentenarchiv** — keine doppelte Speicherung von Originaldokumenten.
+4. **Strukturierte Daten in eigener Datenbank** — Arztbesuche, Fahrten, Medikamente, Diagnosen, Kosten in relationaler DB.
+5. **Nachvollziehbarkeit** — Änderungen an wichtigen Gesundheitsdaten müssen nachvollziehbar sein, kein unbemerktes Überschreiben.
+6. **Keine erfundenen medizinischen Daten** — keine Diagnosen, Medikamente, Dosierungen, PZN, Wirkstoffe, Laborwerte oder Behandlungsinformationen erfinden oder schätzen.
+7. **Keine automatische medizinische Interpretation** — Anzeigen, Sortieren, Verknüpfen ja; eigenständige Diagnose oder Therapieempfehlung nein.
+8. **Backup und Wiederherstellung gehören zum Kernumfang** — ein System ohne getestete Wiederherstellung gilt nicht als fertig.
+
+## Authentifizierung
+
+Mindestens erforderlich:
+
+- Benutzeranmeldung
+- sichere Passwortspeicherung
+- Session-Timeout
+- Schutz vor Brute Force
+- CSRF-Schutz bei Cookie-Sessions
+- sichere Cookies
+- Logout auf allen Geräten
+
+Später möglich: Zwei-Faktor-Authentifizierung, Passkeys.
+
+## Transportverschlüsselung
+
+- Produktion ausschließlich über HTTPS.
+- Keine sensiblen Daten in URL-Parametern.
+- Keine Tokens in Logs.
+
+## Datenspeicherung
+
+- Keine geheimen Werte im Repository.
+- Keine Klartext-Passwörter.
+- Keine sensiblen Daten in Browser-LocalStorage, sofern vermeidbar.
+- Keine geräteabhängigen Schlüssel, die Backups unbrauchbar machen.
+- Schlüssel und Backups müssen dauerhaft wiederherstellbar sein.
+
+## Protokollierung
+
+Audit-Einträge sollen mindestens enthalten: Zeitpunkt, Benutzer, Aktion, betroffener Datensatz, Ergebnis, optionale Begründung.
+
+Gesundheitsdaten selbst dürfen nicht unnötig in technische Logs geschrieben werden.
+
+## Datenschutz
+
+- Keine externen Tracker, keine Werbung.
+- Keine Telemetrie ohne ausdrückliche Aktivierung.
+- Keine Übertragung medizinischer Inhalte an Dritte.
+- Datenexport und vollständige Löschung müssen grundsätzlich möglich sein.
+
+## Paperless-Zugangsdaten
+
+- Niemals im Quellcode, niemals in Git.
+- Ausschließlich über Umgebungsvariablen oder Secret-Dateien.
+
+Details: `docs/PROJEKT.md` Abschnitte 3 und 9.
