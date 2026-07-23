@@ -49,6 +49,9 @@ export const doctors = sqliteTable(
       "doctors_ui_color_hex_shape",
       sql`${table.uiColor} IS NULL OR (length(${table.uiColor}) = 7 AND ${table.uiColor} GLOB '#[0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f]')`,
     ),
-    check("doctors_archived_implies_inactive", sql`${table.archivedAt} IS NULL OR ${table.active} = 0`),
+    check(
+      "doctors_archived_implies_inactive",
+      sql`${table.archivedAt} IS NULL OR ${table.active} = 0`,
+    ),
   ],
 );

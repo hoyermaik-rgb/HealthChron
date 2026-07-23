@@ -137,6 +137,17 @@ describe("HC-02.2 master data schema", () => {
     expect(generateId()).toMatch(UUIDV7_PATTERN);
   });
 
+  it("the shared id service produces unique identifiers", () => {
+    const ids = new Set(Array.from({ length: 100 }, () => generateId()));
+    expect(ids.size).toBe(100);
+  });
+
+  it("rejects a second row with a duplicate primary key", () => {
+    handle = createMigratedTestDatabase();
+    const id = insertDoctor();
+    expect(() => insertDoctor({ id })).toThrow();
+  });
+
   it("stores a doctor with a UUIDv7 primary key", () => {
     handle = createMigratedTestDatabase();
     const id = insertDoctor();
@@ -237,6 +248,50 @@ describe("HC-02.2 master data schema", () => {
     expect(rows[0]!.addressId).toBe(addressId);
   });
 
+  it("stores a house number containing letters", () => {
+    handle = createMigratedTestDatabase();
+    const timestamp = nowIso();
+    const addressId = generateId();
+    handle.db
+      .insert(addresses)
+      .values({
+        id: addressId,
+        street: "Beispielweg",
+        houseNumber: "12b",
+        postalCode: "10115",
+        city: "Berlin",
+        countryCode: "DE",
+        createdAt: timestamp,
+        updatedAt: timestamp,
+      })
+      .run();
+
+    const rows = handle.db.select().from(addresses).where(eq(addresses.id, addressId)).all();
+    expect(rows[0]!.houseNumber).toBe("12b");
+  });
+
+  it("stores a postal code with a leading zero without truncating it", () => {
+    handle = createMigratedTestDatabase();
+    const timestamp = nowIso();
+    const addressId = generateId();
+    handle.db
+      .insert(addresses)
+      .values({
+        id: addressId,
+        street: "Beispielweg",
+        houseNumber: "1",
+        postalCode: "01067",
+        city: "Dresden",
+        countryCode: "DE",
+        createdAt: timestamp,
+        updatedAt: timestamp,
+      })
+      .run();
+
+    const rows = handle.db.select().from(addresses).where(eq(addresses.id, addressId)).all();
+    expect(rows[0]!.postalCode).toBe("01067");
+  });
+
   it("prevents deleting an address that is still referenced by a facility", () => {
     handle = createMigratedTestDatabase();
     const timestamp = nowIso();
@@ -301,8 +356,20 @@ describe("HC-02.2 master data schema", () => {
     handle.db
       .insert(doctorSpecialties)
       .values([
-        { id: generateId(), doctorId, specialtyId: specialtyA, isPrimary: true, createdAt: nowIso() },
-        { id: generateId(), doctorId, specialtyId: specialtyB, isPrimary: false, createdAt: nowIso() },
+        {
+          id: generateId(),
+          doctorId,
+          specialtyId: specialtyA,
+          isPrimary: true,
+          createdAt: nowIso(),
+        },
+        {
+          id: generateId(),
+          doctorId,
+          specialtyId: specialtyB,
+          isPrimary: false,
+          createdAt: nowIso(),
+        },
       ])
       .run();
 
@@ -364,13 +431,25 @@ describe("HC-02.2 master data schema", () => {
     });
     handle.db
       .insert(doctorSpecialties)
-      .values({ id: generateId(), doctorId, specialtyId: specialtyA, isPrimary: true, createdAt: nowIso() })
+      .values({
+        id: generateId(),
+        doctorId,
+        specialtyId: specialtyA,
+        isPrimary: true,
+        createdAt: nowIso(),
+      })
       .run();
 
     expect(() =>
       handle!.db
         .insert(doctorSpecialties)
-        .values({ id: generateId(), doctorId, specialtyId: specialtyB, isPrimary: true, createdAt: nowIso() })
+        .values({
+          id: generateId(),
+          doctorId,
+          specialtyId: specialtyB,
+          isPrimary: true,
+          createdAt: nowIso(),
+        })
         .run(),
     ).toThrow();
   });

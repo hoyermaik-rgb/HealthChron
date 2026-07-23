@@ -23,9 +23,6 @@ export const specialties = sqliteTable(
   (table) => [
     uniqueIndex("specialties_normalized_name_unique").on(table.normalizedName),
     check("specialties_name_not_empty", sql`length(trim(${table.name})) > 0`),
-    check(
-      "specialties_normalized_name_not_empty",
-      sql`length(trim(${table.normalizedName})) > 0`,
-    ),
+    check("specialties_normalized_name_not_empty", sql`length(trim(${table.normalizedName})) > 0`),
   ],
 );

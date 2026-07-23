@@ -29,10 +29,7 @@ export const doctorSpecialties = sqliteTable(
     createdAt: text("created_at").notNull(),
   },
   (table) => [
-    uniqueIndex("doctor_specialties_doctor_specialty_unique").on(
-      table.doctorId,
-      table.specialtyId,
-    ),
+    uniqueIndex("doctor_specialties_doctor_specialty_unique").on(table.doctorId, table.specialtyId),
     index("doctor_specialties_specialty_id_idx").on(table.specialtyId),
     uniqueIndex("doctor_specialties_one_primary_idx")
       .on(table.doctorId)

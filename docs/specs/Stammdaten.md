@@ -59,16 +59,16 @@ Keine SQL-Migration, keine Drizzle-Schemadatei. Dieser Abschnitt ist ein Entwurf
 
 ### doctors
 
-| Aspekt | Festlegung |
-|---|---|
-| Zweck | Stammdatensatz für einen Arzt als Person. |
-| Primärschlüssel | `id` (UUIDv7, TEXT) |
+| Aspekt                   | Festlegung                                                                                                                                                                                                                               |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Zweck                    | Stammdatensatz für einen Arzt als Person.                                                                                                                                                                                                |
+| Primärschlüssel          | `id` (UUIDv7, TEXT)                                                                                                                                                                                                                      |
 | Fachlich wichtige Felder | `title` (optional), `first_name` (Pflicht), `last_name` (Pflicht), `specialty` **nicht** als Spalte (siehe unten), `notes` (optional), `active` (Pflicht, Default `true`), `created_at`/`updated_at` (Pflicht), `archived_at` (optional) |
-| Eindeutigkeitsregeln | Keine harte Datenbank-Eindeutigkeit über Namen. Namensgleichheit ist ein erwarteter Realfall (siehe „Dubletten und Zusammenführung"), keine Unique-Constraint auf Namen. |
-| Fremdschlüssel | Keiner direkt. Fachrichtungen und Einrichtungen laufen über `doctor_specialties` und `doctor_facility_assignments`. |
-| Archivierungsstrategie | `archived_at` gesetzt statt `DELETE`. Archivierte Ärzte bleiben in bestehenden Zuordnungen sichtbar, werden bei neuen Zuordnungen nicht mehr vorgeschlagen. |
-| Spätere Beziehungen | Arztbesuche (HC-05), verschreibender Arzt bei Medikamenten (HC-07), Audit-Log-Referenzen (HC-03.6). |
-| Offene Fragen | Soll `title` strukturiert (Auswahlliste) oder Freitext sein? Empfehlung: Freitext, da akademische Titel in der Praxis stark variieren (siehe Dublettenfall „Titel einmal vorhanden, einmal nicht"). |
+| Eindeutigkeitsregeln     | Keine harte Datenbank-Eindeutigkeit über Namen. Namensgleichheit ist ein erwarteter Realfall (siehe „Dubletten und Zusammenführung"), keine Unique-Constraint auf Namen.                                                                 |
+| Fremdschlüssel           | Keiner direkt. Fachrichtungen und Einrichtungen laufen über `doctor_specialties` und `doctor_facility_assignments`.                                                                                                                      |
+| Archivierungsstrategie   | `archived_at` gesetzt statt `DELETE`. Archivierte Ärzte bleiben in bestehenden Zuordnungen sichtbar, werden bei neuen Zuordnungen nicht mehr vorgeschlagen.                                                                              |
+| Spätere Beziehungen      | Arztbesuche (HC-05), verschreibender Arzt bei Medikamenten (HC-07), Audit-Log-Referenzen (HC-03.6).                                                                                                                                      |
+| Offene Fragen            | Soll `title` strukturiert (Auswahlliste) oder Freitext sein? Empfehlung: Freitext, da akademische Titel in der Praxis stark variieren (siehe Dublettenfall „Titel einmal vorhanden, einmal nicht").                                      |
 
 **Abweichung vom Auftrag, bewusst dokumentiert:** Der Auftrag listet `specialty_id` als einzelne Spalte an `doctors`, verlangt in Abschnitt 6 zugleich aber ausdrücklich „Ein Arzt kann mehrere Fachrichtungen haben" sowie „primäre und zusätzliche Fachrichtung" (Abschnitt 8) und schlägt in Abschnitt 18 selbst eine `doctor_specialties`-Verknüpfungstabelle vor. Eine einzelne `specialty_id`-Spalte kann keine Mehrfachzuordnung abbilden. Diese Spezifikation verzichtet daher bewusst auf eine flache `specialty_id`-Spalte an `doctors` und bildet Fachrichtungen ausschließlich über `doctor_specialties` ab, mit `is_primary` zur Kennzeichnung der primären Fachrichtung — analog zum bereits vorgegebenen `is_primary`-Muster bei `doctor_facility_assignments`. Diese Auflösung des Widerspruchs im Auftrag wird hier offen benannt statt stillschweigend entschieden.
 
@@ -76,16 +76,16 @@ Keine SQL-Migration, keine Drizzle-Schemadatei. Dieser Abschnitt ist ein Entwurf
 
 ### medical_facilities
 
-| Aspekt | Festlegung |
-|---|---|
-| Zweck | Stammdatensatz für eine medizinische Einrichtung. |
-| Primärschlüssel | `id` (UUIDv7, TEXT) |
-| Fachlich wichtige Felder | `name` (Pflicht), `facility_type` (Pflicht, Werteliste, siehe unten), `address_id` (optional FK), `phone`/`email`/`website` (optional), `notes` (optional), `active` (Pflicht, Default `true`), `created_at`/`updated_at` (Pflicht), `archived_at` (optional) |
-| Eindeutigkeitsregeln | Keine harte Eindeutigkeit über den Namen. Umzug, Umbenennung und mehrere Standorte sind erwartbare Dublettenfälle (siehe „Dubletten und Zusammenführung"). |
-| Fremdschlüssel | `address_id → addresses.id` (optional, eine Einrichtung kann zunächst ohne erfasste Adresse angelegt werden). |
-| Archivierungsstrategie | Wie bei `doctors`: `archived_at` statt `DELETE`. |
-| Spätere Beziehungen | Arztbesuche (HC-05), Apotheken bei Medikamenten (HC-07, optional), Paperless-Dokumente indirekt über Arztbesuch (HC-08). |
-| Offene Fragen | Soll eine Einrichtung mehrere Adressen (mehrere Standorte derselben Organisation) haben können? In dieser Spezifikation zunächst nein (1:0..1 über `address_id`); mehrere Standorte werden vorerst als mehrere Einrichtungsdatensätze behandelt. Muss vor HC-04 endgültig bestätigt werden. |
+| Aspekt                   | Festlegung                                                                                                                                                                                                                                                                                  |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Zweck                    | Stammdatensatz für eine medizinische Einrichtung.                                                                                                                                                                                                                                           |
+| Primärschlüssel          | `id` (UUIDv7, TEXT)                                                                                                                                                                                                                                                                         |
+| Fachlich wichtige Felder | `name` (Pflicht), `facility_type` (Pflicht, Werteliste, siehe unten), `address_id` (optional FK), `phone`/`email`/`website` (optional), `notes` (optional), `active` (Pflicht, Default `true`), `created_at`/`updated_at` (Pflicht), `archived_at` (optional)                               |
+| Eindeutigkeitsregeln     | Keine harte Eindeutigkeit über den Namen. Umzug, Umbenennung und mehrere Standorte sind erwartbare Dublettenfälle (siehe „Dubletten und Zusammenführung").                                                                                                                                  |
+| Fremdschlüssel           | `address_id → addresses.id` (optional, eine Einrichtung kann zunächst ohne erfasste Adresse angelegt werden).                                                                                                                                                                               |
+| Archivierungsstrategie   | Wie bei `doctors`: `archived_at` statt `DELETE`.                                                                                                                                                                                                                                            |
+| Spätere Beziehungen      | Arztbesuche (HC-05), Apotheken bei Medikamenten (HC-07, optional), Paperless-Dokumente indirekt über Arztbesuch (HC-08).                                                                                                                                                                    |
+| Offene Fragen            | Soll eine Einrichtung mehrere Adressen (mehrere Standorte derselben Organisation) haben können? In dieser Spezifikation zunächst nein (1:0..1 über `address_id`); mehrere Standorte werden vorerst als mehrere Einrichtungsdatensätze behandelt. Muss vor HC-04 endgültig bestätigt werden. |
 
 **Einrichtungstypen — Werteliste statt Freitext, statt Referenztabelle:** `facility_type` wird als kontrollierte technische Werteliste geführt (technisch zum Beispiel als TypeScript-Union plus `CHECK`-Constraint), nicht als beliebiger Freitext und ohne eigene `facility_types`-Tabelle:
 
@@ -107,44 +107,44 @@ Begründung: Der Wertebereich ist fachlich begrenzt und ändert sich selten; and
 
 ### specialties
 
-| Aspekt | Festlegung |
-|---|---|
-| Zweck | Normalisierte, wiederverwendbare Fachrichtungen. |
-| Primärschlüssel | `id` (UUIDv7, TEXT) |
-| Fachlich wichtige Felder | `name` (Pflicht, Anzeigename, zum Beispiel „Orthopädie"), `normalized_name` (Pflicht, technisch normalisiert: klein geschrieben, getrimmt), `description` (optional), `active` (Pflicht, Default `true`), `created_at`/`updated_at` (Pflicht) |
-| Eindeutigkeitsregeln | `normalized_name` UNIQUE als harte Datenbank-Constraint. Fachrichtungen sind — anders als Ärzte oder Einrichtungen — ein bewusst kontrolliertes, wiederverwendbares Vokabular ohne natürliche Namensdubletten. |
-| Fremdschlüssel | Keiner. |
-| Archivierungsstrategie | Kein `archived_at`. Ein `active`-Flag genügt: Fachrichtungen haben keinen Personenbezug und werden praktisch nie gelöscht, nur gelegentlich deaktiviert. Deaktivierte Fachrichtungen bleiben über bestehende `doctor_specialties`-Einträge sichtbar. |
-| Spätere Beziehungen | Keine über HC-02 hinaus in der Kern-Domäne; Verwaltungsoberfläche folgt in HC-04. |
-| Offene Fragen | Genügt einfache Kleinschreibung plus Trimmen zur Normalisierung, oder sind deutsche Umlaute/Sonderzeichen gesondert zu behandeln? |
+| Aspekt                   | Festlegung                                                                                                                                                                                                                                           |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Zweck                    | Normalisierte, wiederverwendbare Fachrichtungen.                                                                                                                                                                                                     |
+| Primärschlüssel          | `id` (UUIDv7, TEXT)                                                                                                                                                                                                                                  |
+| Fachlich wichtige Felder | `name` (Pflicht, Anzeigename, zum Beispiel „Orthopädie"), `normalized_name` (Pflicht, technisch normalisiert: klein geschrieben, getrimmt), `description` (optional), `active` (Pflicht, Default `true`), `created_at`/`updated_at` (Pflicht)        |
+| Eindeutigkeitsregeln     | `normalized_name` UNIQUE als harte Datenbank-Constraint. Fachrichtungen sind — anders als Ärzte oder Einrichtungen — ein bewusst kontrolliertes, wiederverwendbares Vokabular ohne natürliche Namensdubletten.                                       |
+| Fremdschlüssel           | Keiner.                                                                                                                                                                                                                                              |
+| Archivierungsstrategie   | Kein `archived_at`. Ein `active`-Flag genügt: Fachrichtungen haben keinen Personenbezug und werden praktisch nie gelöscht, nur gelegentlich deaktiviert. Deaktivierte Fachrichtungen bleiben über bestehende `doctor_specialties`-Einträge sichtbar. |
+| Spätere Beziehungen      | Keine über HC-02 hinaus in der Kern-Domäne; Verwaltungsoberfläche folgt in HC-04.                                                                                                                                                                    |
+| Offene Fragen            | Genügt einfache Kleinschreibung plus Trimmen zur Normalisierung, oder sind deutsche Umlaute/Sonderzeichen gesondert zu behandeln?                                                                                                                    |
 
 Beispiele (rein generisch, keine erschöpfende Liste): `Allgemeinmedizin`, `Orthopädie`, `Radiologie`, `Kardiologie`.
 
 ### doctor_specialties
 
-| Aspekt | Festlegung |
-|---|---|
-| Zweck | Many-to-many-Zuordnung Arzt zu Fachrichtung inklusive Primärkennzeichnung. |
-| Primärschlüssel | `id` (UUIDv7, TEXT) — bewusst ein eigener Surrogatschlüssel statt eines zusammengesetzten Schlüssels aus `doctor_id`/`specialty_id`, damit eine spätere Erweiterung (zum Beispiel um einen Gültigkeitszeitraum) ohne Bruch des Primärschlüssels möglich bleibt. |
-| Fachlich wichtige Felder | `doctor_id` (Pflicht, FK), `specialty_id` (Pflicht, FK), `is_primary` (Pflicht, boolean, Default `false`), `created_at` (Pflicht) |
-| Eindeutigkeitsregeln | `UNIQUE(doctor_id, specialty_id)` — keine doppelte Zuordnung derselben Fachrichtung. Höchstens eine Zeile mit `is_primary = true` pro `doctor_id` (siehe „Offene Fragen"). |
-| Fremdschlüssel | `doctor_id → doctors.id`, `specialty_id → specialties.id` |
-| Archivierungsstrategie | Kein eigenes Archivierungsfeld. Die Zuordnung selbst ist eine reine Verknüpfung ohne eigene fachliche Historie und darf bei Bedarf hart gelöscht werden. Die fachliche Historie liegt bei `doctors`/`specialties` selbst, nicht bei dieser Verknüpfung. |
-| Spätere Beziehungen | Keine über HC-02 hinaus. |
-| Offene Fragen | Soll `is_primary` per Datenbank-Constraint (partial unique index auf `doctor_id WHERE is_primary`) erzwungen werden, oder genügt Anwendungslogik? Konkrete technische Umsetzung erst in HC-02.2. |
+| Aspekt                   | Festlegung                                                                                                                                                                                                                                                      |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Zweck                    | Many-to-many-Zuordnung Arzt zu Fachrichtung inklusive Primärkennzeichnung.                                                                                                                                                                                      |
+| Primärschlüssel          | `id` (UUIDv7, TEXT) — bewusst ein eigener Surrogatschlüssel statt eines zusammengesetzten Schlüssels aus `doctor_id`/`specialty_id`, damit eine spätere Erweiterung (zum Beispiel um einen Gültigkeitszeitraum) ohne Bruch des Primärschlüssels möglich bleibt. |
+| Fachlich wichtige Felder | `doctor_id` (Pflicht, FK), `specialty_id` (Pflicht, FK), `is_primary` (Pflicht, boolean, Default `false`), `created_at` (Pflicht)                                                                                                                               |
+| Eindeutigkeitsregeln     | `UNIQUE(doctor_id, specialty_id)` — keine doppelte Zuordnung derselben Fachrichtung. Höchstens eine Zeile mit `is_primary = true` pro `doctor_id` (siehe „Offene Fragen").                                                                                      |
+| Fremdschlüssel           | `doctor_id → doctors.id`, `specialty_id → specialties.id`                                                                                                                                                                                                       |
+| Archivierungsstrategie   | Kein eigenes Archivierungsfeld. Die Zuordnung selbst ist eine reine Verknüpfung ohne eigene fachliche Historie und darf bei Bedarf hart gelöscht werden. Die fachliche Historie liegt bei `doctors`/`specialties` selbst, nicht bei dieser Verknüpfung.         |
+| Spätere Beziehungen      | Keine über HC-02 hinaus.                                                                                                                                                                                                                                        |
+| Offene Fragen            | Soll `is_primary` per Datenbank-Constraint (partial unique index auf `doctor_id WHERE is_primary`) erzwungen werden, oder genügt Anwendungslogik? Konkrete technische Umsetzung erst in HC-02.2.                                                                |
 
 ### addresses
 
-| Aspekt | Festlegung |
-|---|---|
-| Zweck | Eigenständiges, wiederverwendbares Adressobjekt. |
-| Primärschlüssel | `id` (UUIDv7, TEXT) |
-| Fachlich wichtige Felder | `street` (Pflicht), `house_number` (Pflicht, **TEXT**, nicht numerisch — siehe unten), `postal_code` (Pflicht, **TEXT**), `city` (Pflicht), `country_code` (Pflicht, ISO-3166-1 alpha-2), `additional_information` (optional), `latitude`/`longitude` (beide optional, nullable), `created_at`/`updated_at` (Pflicht) |
-| Eindeutigkeitsregeln | Keine. Adressen werden in HC-02 nicht global dedupliziert; jede Einrichtung referenziert ihre eigene Adresszeile. |
-| Fremdschlüssel | Keiner eigenständig; wird von `medical_facilities.address_id` referenziert. |
-| Archivierungsstrategie | Kein eigenes `archived_at`. Eine Adresse gilt nicht selbst als „aktiv" oder „archiviert" — das steuert die referenzierende Einrichtung. Wichtig: Bei einer Adressänderung wird die bestehende Zeile nicht überschrieben, sondern eine **neue** `addresses`-Zeile angelegt und `medical_facilities.address_id` umgehängt (siehe unten, historischer Snapshot). |
-| Spätere Beziehungen | Entfernungsberechnung für Fahrten (HC-06), möglicher historischer Adress-Snapshot für Arztbesuche (HC-05, offen). |
-| Offene Fragen | Geocoding-Strategie (welcher Dienst, wann, wie kontrolliert) bleibt für eine spätere Phase offen. |
+| Aspekt                   | Festlegung                                                                                                                                                                                                                                                                                                                                                    |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Zweck                    | Eigenständiges, wiederverwendbares Adressobjekt.                                                                                                                                                                                                                                                                                                              |
+| Primärschlüssel          | `id` (UUIDv7, TEXT)                                                                                                                                                                                                                                                                                                                                           |
+| Fachlich wichtige Felder | `street` (Pflicht), `house_number` (Pflicht, **TEXT**, nicht numerisch — siehe unten), `postal_code` (Pflicht, **TEXT**), `city` (Pflicht), `country_code` (Pflicht, ISO-3166-1 alpha-2), `additional_information` (optional), `latitude`/`longitude` (beide optional, nullable), `created_at`/`updated_at` (Pflicht)                                         |
+| Eindeutigkeitsregeln     | Keine. Adressen werden in HC-02 nicht global dedupliziert; jede Einrichtung referenziert ihre eigene Adresszeile.                                                                                                                                                                                                                                             |
+| Fremdschlüssel           | Keiner eigenständig; wird von `medical_facilities.address_id` referenziert.                                                                                                                                                                                                                                                                                   |
+| Archivierungsstrategie   | Kein eigenes `archived_at`. Eine Adresse gilt nicht selbst als „aktiv" oder „archiviert" — das steuert die referenzierende Einrichtung. Wichtig: Bei einer Adressänderung wird die bestehende Zeile nicht überschrieben, sondern eine **neue** `addresses`-Zeile angelegt und `medical_facilities.address_id` umgehängt (siehe unten, historischer Snapshot). |
+| Spätere Beziehungen      | Entfernungsberechnung für Fahrten (HC-06), möglicher historischer Adress-Snapshot für Arztbesuche (HC-05, offen).                                                                                                                                                                                                                                             |
+| Offene Fragen            | Geocoding-Strategie (welcher Dienst, wann, wie kontrolliert) bleibt für eine spätere Phase offen.                                                                                                                                                                                                                                                             |
 
 **Verbindliche Überlegungen (aus dem Auftrag übernommen und bestätigt):**
 
@@ -156,16 +156,16 @@ Beispiele (rein generisch, keine erschöpfende Liste): `Allgemeinmedizin`, `Orth
 
 ### doctor_facility_assignments
 
-| Aspekt | Festlegung |
-|---|---|
-| Zweck | Zeitlich begrenzte Zuordnung eines Arztes zu einer Einrichtung. |
-| Primärschlüssel | `id` (UUIDv7, TEXT) |
-| Fachlich wichtige Felder | `doctor_id` (Pflicht, FK), `facility_id` (Pflicht, FK), `is_primary` (Pflicht, boolean, Default `false`), `valid_from` (Pflicht, reines Datum), `valid_until` (optional, reines Datum, `NULL` = weiterhin gültig), `phone`/`email` (optional, abweichend von den Einrichtungskontaktdaten), `notes` (optional), `created_at`/`updated_at` (Pflicht) |
-| Eindeutigkeitsregeln | Keine sich exakt überlappende, identische offene Zuordnung (gleiche `doctor_id`+`facility_id` mit überlappendem Zeitraum) — Überschneidungsprüfung ist Anwendungslogik, da SQLite Bereichsüberlappungen nicht als einfache `UNIQUE`-Constraint abbilden kann. Höchstens eine aktive (`valid_until IS NULL`) Zuordnung mit `is_primary = true` pro Arzt. |
-| Fremdschlüssel | `doctor_id → doctors.id`, `facility_id → medical_facilities.id` |
-| Archivierungsstrategie | Eine Zuordnung wird durch Setzen von `valid_until` beendet, nicht gelöscht — das ist bereits die Archivierung dieser Tabelle. Physisches Löschen nur, wenn eine Zuordnung irrtümlich angelegt wurde (`valid_from` liegt in der Zukunft oder die Zuordnung ist taggleich und bislang unbenutzt). |
-| Spätere Beziehungen | Ein künftiger Arztbesuch (HC-05) könnte statt auf `doctor_id`/`facility_id` direkt auf eine konkrete Zuordnung verweisen, um die zum Zeitpunkt gültige Kombination korrekt zu historisieren — offene Frage für HC-05, nicht Teil dieser Spezifikation. |
-| Offene Fragen | Siehe oben: Constraint-Erzwingung von `is_primary`, technische Umsetzung der Überschneidungsprüfung. |
+| Aspekt                   | Festlegung                                                                                                                                                                                                                                                                                                                                              |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Zweck                    | Zeitlich begrenzte Zuordnung eines Arztes zu einer Einrichtung.                                                                                                                                                                                                                                                                                         |
+| Primärschlüssel          | `id` (UUIDv7, TEXT)                                                                                                                                                                                                                                                                                                                                     |
+| Fachlich wichtige Felder | `doctor_id` (Pflicht, FK), `facility_id` (Pflicht, FK), `is_primary` (Pflicht, boolean, Default `false`), `valid_from` (Pflicht, reines Datum), `valid_until` (optional, reines Datum, `NULL` = weiterhin gültig), `phone`/`email` (optional, abweichend von den Einrichtungskontaktdaten), `notes` (optional), `created_at`/`updated_at` (Pflicht)     |
+| Eindeutigkeitsregeln     | Keine sich exakt überlappende, identische offene Zuordnung (gleiche `doctor_id`+`facility_id` mit überlappendem Zeitraum) — Überschneidungsprüfung ist Anwendungslogik, da SQLite Bereichsüberlappungen nicht als einfache `UNIQUE`-Constraint abbilden kann. Höchstens eine aktive (`valid_until IS NULL`) Zuordnung mit `is_primary = true` pro Arzt. |
+| Fremdschlüssel           | `doctor_id → doctors.id`, `facility_id → medical_facilities.id`                                                                                                                                                                                                                                                                                         |
+| Archivierungsstrategie   | Eine Zuordnung wird durch Setzen von `valid_until` beendet, nicht gelöscht — das ist bereits die Archivierung dieser Tabelle. Physisches Löschen nur, wenn eine Zuordnung irrtümlich angelegt wurde (`valid_from` liegt in der Zukunft oder die Zuordnung ist taggleich und bislang unbenutzt).                                                         |
+| Spätere Beziehungen      | Ein künftiger Arztbesuch (HC-05) könnte statt auf `doctor_id`/`facility_id` direkt auf eine konkrete Zuordnung verweisen, um die zum Zeitpunkt gültige Kombination korrekt zu historisieren — offene Frage für HC-05, nicht Teil dieser Spezifikation.                                                                                                  |
+| Offene Fragen            | Siehe oben: Constraint-Erzwingung von `is_primary`, technische Umsetzung der Überschneidungsprüfung.                                                                                                                                                                                                                                                    |
 
 ### Bewusst nicht angelegte Tabellen
 
@@ -179,16 +179,25 @@ Beispiele (rein generisch, keine erschöpfende Liste): `Allgemeinmedizin`, `Orth
 - Einrichtung → Adresse: 1:0..1 über `medical_facilities.address_id`.
 - (Später, nicht Teil dieser Spezifikation) Arztbesuch → Arzt, Arztbesuch → Einrichtung beziehungsweise Arztbesuch → Zuordnung.
 
+```mermaid
+erDiagram
+    ADDRESSES ||--o{ MEDICAL_FACILITIES : address
+    DOCTORS ||--o{ DOCTOR_SPECIALTIES : has
+    SPECIALTIES ||--o{ DOCTOR_SPECIALTIES : assigned
+    DOCTORS ||--o{ DOCTOR_FACILITY_ASSIGNMENTS : works_at
+    MEDICAL_FACILITIES ||--o{ DOCTOR_FACILITY_ASSIGNMENTS : includes
+```
+
 ## Pflichtfelder und optionale Felder
 
-| Tabelle | Pflichtfelder | Optionale Felder |
-|---|---|---|
-| `doctors` | `id`, `first_name`, `last_name`, `active`, `created_at`, `updated_at` | `title`, `notes`, `archived_at` |
-| `medical_facilities` | `id`, `name`, `facility_type`, `active`, `created_at`, `updated_at` | `address_id`, `phone`, `email`, `website`, `notes`, `archived_at` |
-| `specialties` | `id`, `name`, `normalized_name`, `active`, `created_at`, `updated_at` | `description` |
-| `doctor_specialties` | `id`, `doctor_id`, `specialty_id`, `is_primary`, `created_at` | — |
-| `addresses` | `id`, `street`, `house_number`, `postal_code`, `city`, `country_code`, `created_at`, `updated_at` | `additional_information`, `latitude`, `longitude` |
-| `doctor_facility_assignments` | `id`, `doctor_id`, `facility_id`, `is_primary`, `valid_from`, `created_at`, `updated_at` | `valid_until`, `phone`, `email`, `notes` |
+| Tabelle                       | Pflichtfelder                                                                                     | Optionale Felder                                                  |
+| ----------------------------- | ------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `doctors`                     | `id`, `first_name`, `last_name`, `active`, `created_at`, `updated_at`                             | `title`, `notes`, `archived_at`                                   |
+| `medical_facilities`          | `id`, `name`, `facility_type`, `active`, `created_at`, `updated_at`                               | `address_id`, `phone`, `email`, `website`, `notes`, `archived_at` |
+| `specialties`                 | `id`, `name`, `normalized_name`, `active`, `created_at`, `updated_at`                             | `description`                                                     |
+| `doctor_specialties`          | `id`, `doctor_id`, `specialty_id`, `is_primary`, `created_at`                                     | —                                                                 |
+| `addresses`                   | `id`, `street`, `house_number`, `postal_code`, `city`, `country_code`, `created_at`, `updated_at` | `additional_information`, `latitude`, `longitude`                 |
+| `doctor_facility_assignments` | `id`, `doctor_id`, `facility_id`, `is_primary`, `valid_from`, `created_at`, `updated_at`          | `valid_until`, `phone`, `email`, `notes`                          |
 
 ## Validierungsregeln
 

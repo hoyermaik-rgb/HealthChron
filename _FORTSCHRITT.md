@@ -1,6 +1,6 @@
 # HealthChron — Fortschritt
 
-**Letzte Aktualisierung:** 2026-07-22
+**Letzte Aktualisierung:** 2026-07-23
 **Status:** 🟢 aktiv
 **Priorität:** P3 (irgendwann)
 
@@ -58,16 +58,16 @@ HealthChron (Arbeitstitel, noch nicht final) ist eine persönliche, selbst gehos
 ### Aktueller Stand
 
 - HC-01 (technisches Fundament) abgeschlossen und committed (`918da16`, Details `docs/fortschritt/HC-01.md`). Roadmap seither umnummeriert (siehe `docs/ROADMAP.md`).
-- HC-02 (Medizinische Stammdaten): HC-02.1–.3 abgeschlossen (Spezifikation + Schema + Migration, sechs Tabellen mit FK/Constraints/Indizes, 66/66 Tests grün). ADR-010 (UUIDv7) „Angenommen". HC-02.4 (Datenzugriffsschicht) und API/UI (HC-04) offen. Drei dokumentierte Abweichungen von der Spezifikation in `doctors` (`phone`/`email`, `ui_color`, persistiertes `display_name`) — siehe `docs/fortschritt/HC-02-Schema.md`.
+- HC-02 (Medizinische Stammdaten): HC-02.1–.3 abgeschlossen (Spezifikation + Schema + Migration, sechs Tabellen mit FK/Constraints/Indizes, 70/70 Tests grün). ADR-010 (UUIDv7) „Angenommen". HC-02.4 (Datenzugriffsschicht) und API/UI (HC-04) offen. Drei dokumentierte Abweichungen von der Spezifikation in `doctors` (`phone`/`email`, `ui_color`, persistiertes `display_name`) sind bestätigt (Teil des beauftragten HC-02.2-Scopes) — siehe `docs/fortschritt/HC-02-Schema.md`.
+- Vollständige Nachverifikation am 2026-07-23: `format:check` (zuvor nicht geprüft, Formatierungsdrift auf drei Schemadateien behoben), Lint, Build, Migration gegen leere Testdatenbank, `db:check` erneut grün; vier fehlende Testfälle ergänzt (UUID-Eindeutigkeit, doppelter Primärschlüssel, Hausnummer mit Buchstaben, PLZ mit führender Null); Mermaid-ER-Diagramm in `docs/specs/Stammdaten.md` ergänzt.
 - Keine medizinische Fachlogik implementiert.
 
 ### Nächster Schritt
 
-Dokumentierte Abweichungen in `doctors` gegenüber `docs/specs/Stammdaten.md` bestätigen oder korrigieren; danach HC-02.4 (zentrale Datenzugriffsschicht für Stammdaten) umsetzen.
+HC-02.4 (zentrale Datenzugriffsschicht für Stammdaten) umsetzen, dabei klären, wie `display_name` synchron zu `title`/`first_name`/`last_name` gehalten wird.
 
 ### Offene Fragen / Blocker / Backlog
 
-- [ ] Abweichungen in `doctors` bestätigen (siehe „Aktueller Stand"); `docs/specs/Stammdaten.md` ggf. nachziehen.
 - [ ] Verbleibende offene Fragen aus `docs/specs/Stammdaten.md` vor HC-02.4 klären (u. a. Kontaktstruktur, Titel-Feld, Überschneidungsvalidierung).
 - [ ] ADR-007–009: Auth-Strategie (vor HC-03), Backup-Verschlüsselung (vor HC-11), PWA-Zeitpunkt (nach HC-05) — kein aktueller Blocker.
 - [ ] `journal_mode` (aktuell „delete") vor HC-11 „Backup und Restore" gegen WAL neu bewerten (siehe `docs/RISIKEN.md`).
@@ -75,6 +75,7 @@ Dokumentierte Abweichungen in `doctors` gegenüber `docs/specs/Stammdaten.md` be
 
 ### Log (neueste zuerst — max. 10 Einträge à max. 3 Zeilen)
 
+- **2026-07-23** — HC-02.2 vollständig nachverifiziert (kein neuer Commit, bereits committed): `format:check`-Lücke behoben, 4 fehlende Tests ergänzt (70/70 grün), Mermaid-ER-Diagramm ergänzt, Doku aktualisiert.
 - **2026-07-22** — HC-02.2/.3 umgesetzt: Schema+Migration für 6 Stammdaten-Tabellen, FK/Constraints/Indizes, 32 neue Tests (66/66 grün). ADR-010 angenommen.
 - **2026-07-22** — HC-02 spezifiziert (nicht implementiert): Ärzte, Einrichtungen, Fachrichtungen, Adressen, Zuordnungen. Roadmap abgegrenzt, 4 neue Risiken, ADR-010 vorgeschlagen.
 - **2026-07-22** — HC-01 committed (`918da16`): Monorepo, API, SQLite/Drizzle, Frontend, Docker, 34/34 Tests + 1/1 E2E grün, Format/Lint/Build/DB-Check/Docker-Healthcheck erfolgreich verifiziert.
@@ -89,8 +90,8 @@ Dokumentierte Abweichungen in `doctors` gegenüber `docs/specs/Stammdaten.md` be
 <!-- cockpit:summary -->
 
 - **Status:** 🟢 aktiv
-- **Stand:** HC-01 abgeschlossen (`918da16`). HC-02.1–.3 abgeschlossen: Stammdaten spezifiziert und als Datenbankschema/Migration umgesetzt (66/66 Tests grün), noch keine API/UI.
-- **Nächster Schritt:** Abweichungen in `doctors` gegenüber der Spezifikation bestätigen, danach HC-02.4 (Datenzugriffsschicht) umsetzen.
+- **Stand:** HC-01 abgeschlossen (`918da16`). HC-02.1–.3 abgeschlossen und vollständig nachverifiziert: Stammdaten spezifiziert und als Datenbankschema/Migration umgesetzt (70/70 Tests grün), noch keine API/UI.
+- **Nächster Schritt:** HC-02.4 (zentrale Datenzugriffsschicht für Stammdaten) umsetzen.
 - **Priorität:** P3
 
 <!-- /cockpit:summary -->
