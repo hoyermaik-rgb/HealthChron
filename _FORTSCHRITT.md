@@ -1,6 +1,6 @@
 # HealthChron — Fortschritt
 
-**Letzte Aktualisierung:** 2026-07-23 (HC-02.4)
+**Letzte Aktualisierung:** 2026-07-23 (HC-03.1)
 **Status:** 🟢 aktiv
 **Priorität:** P3 (irgendwann)
 
@@ -57,25 +57,26 @@ HealthChron (Arbeitstitel, noch nicht final) ist eine persönliche, selbst gehos
 
 ### Aktueller Stand
 
-- HC-01 (technisches Fundament) abgeschlossen und committed (`918da16`, Details `docs/fortschritt/HC-01.md`). Roadmap seither umnummeriert (siehe `docs/ROADMAP.md`).
-- HC-02 (Medizinische Stammdaten) **vollständig abgeschlossen**: HC-02.1–.4 erledigt (Spezifikation, Schema+Migration, zentrale Datenzugriffsschicht `backend/src/modules/masterData/`). ADR-010 (UUIDv7) „Angenommen". 243/243 Tests grün (36 Schema-/Migrationstests HC-02.2 + 76 Unit- + 97 Integrationstests HC-02.4 + 30 technische HC-01 + 4 Frontend). Details: `docs/fortschritt/HC-02-Schema.md` (Schema), `docs/fortschritt/HC-02.4.md` (Datenzugriffsschicht).
-- HC-02.4 bewusst ohne generische `BaseRepository`-Basisklasse (sechs fachlich eigenständige Repositories), Fehler ausschließlich als typisierte `RepositoryError`-Unterklassen, Mehrschrittoperationen transaktional über den bestehenden `withTransaction`-Helfer. Keine Schemaänderung, keine neue Migration.
-- API/UI (HC-04) offen. Keine medizinische Fachlogik implementiert.
+- HC-01 abgeschlossen und committed (`918da16`, Details `docs/fortschritt/HC-01.md`). Roadmap seither umnummeriert (siehe `docs/ROADMAP.md`).
+- HC-02 (Medizinische Stammdaten) **vollständig abgeschlossen**: Spezifikation, Schema+Migration, zentrale Datenzugriffsschicht `backend/src/modules/masterData/` (sechs eigenständige Repositories, keine generische Basisklasse). ADR-010 (UUIDv7) „Angenommen". 243/243 Tests grün. Details: `docs/fortschritt/HC-02-Schema.md`, `docs/fortschritt/HC-02.4.md`. API/UI (HC-04) noch offen.
+- HC-03.1 (Authentifizierungs- und Sicherheitskonzept) abgeschlossen: `docs/specs/Authentifizierung.md` spezifiziert, ADR-007 final entschieden (serverseitige Sessions, Argon2id, sitzungsgebundenes CSRF, CLI-Ersteinrichtung, keine öffentliche Registrierung). Roadmap HC-03 dabei auf 5 Teilaufgaben re-skaliert (siehe `docs/ROADMAP.md`, „Hinweis zur Abgrenzung von HC-03"). Kein Code, kein Schema.
 
 ### Nächster Schritt
 
-HC-04 (Ärzte und Einrichtungen: API-Endpunkte und React-Komponenten auf Basis von `backend/src/modules/masterData/`) planen und umsetzen.
+HC-03.2 (Benutzer- und Sitzungsschema: Drizzle-Schema, Migration, Tests für `users`/`sessions`/`login_attempts` auf Basis von `docs/specs/Authentifizierung.md` und ADR-007) umsetzen. HC-04 (Ärzte/Einrichtungen API/UI) bleibt daneben weiterhin offen.
 
 ### Offene Fragen / Blocker / Backlog
 
 - [ ] Verbleibende offene Fragen aus `docs/specs/Stammdaten.md` vor HC-04 klären (u. a. Kontaktstruktur, Titel-Feld, Archivierung eines Arztes mit aktiver Zuordnung: blockieren oder nur warnen?).
 - [ ] `display_name`-Synchronisation zu `title`/`first_name`/`last_name` in der künftigen API-Schicht entscheiden (Repository liefert bereits `effectiveDisplayName` als Ableitung, siehe `docs/fortschritt/HC-02.4.md`).
-- [ ] ADR-007–009: Auth-Strategie (vor HC-03), Backup-Verschlüsselung (vor HC-11), PWA-Zeitpunkt (nach HC-05) — kein aktueller Blocker.
+- [ ] Offene Fragen aus `docs/specs/Authentifizierung.md` vor HC-03.3/.4/.5 klären (Argon2id-Parameter, Rate-Limit-Schwellwerte, `SameSite`-Bestätigung, `auth_settings`-Bedarf).
+- [ ] ADR-008–009: Backup-Verschlüsselung (vor HC-11), PWA-Zeitpunkt (nach HC-05) — kein aktueller Blocker. ADR-007 (Auth-Strategie) seit HC-03.1 entschieden.
 - [ ] `journal_mode` (aktuell „delete") vor HC-11 „Backup und Restore" gegen WAL neu bewerten (siehe `docs/RISIKEN.md`).
 - [ ] Dev-Tooling-Sicherheitslücken (esbuild/Vite/Vitest, Risiko 14 in `docs/RISIKEN.md`) — Fix erfordert Major-Upgrade, noch nicht eingeplant.
 
 ### Log (neueste zuerst — max. 10 Einträge à max. 3 Zeilen)
 
+- **2026-07-23** — HC-03.1 spezifiziert (nicht implementiert): Authentifizierung/Sitzungen, ADR-007 angenommen (serverseitige Sessions, Argon2id, sitzungsgebundenes CSRF, CLI-Setup). Roadmap HC-03 auf 5 Teilaufgaben re-skaliert, 1 neues Risiko (23).
 - **2026-07-23** — HC-02.4 umgesetzt: zentrale Datenzugriffsschicht (6 Repositories, keine Basisklasse), 173 neue Tests (76 Unit + 97 Integration), keine Schemaänderung. HC-02 damit vollständig abgeschlossen.
 - **2026-07-23** — HC-02.2 vollständig nachverifiziert (kein neuer Commit, bereits committed): `format:check`-Lücke behoben, 4 fehlende Tests ergänzt (70/70 grün), Mermaid-ER-Diagramm ergänzt, Doku aktualisiert.
 - **2026-07-22** — HC-02.2/.3 umgesetzt: Schema+Migration für 6 Stammdaten-Tabellen, FK/Constraints/Indizes, 32 neue Tests (66/66 grün). ADR-010 angenommen.
@@ -92,8 +93,8 @@ HC-04 (Ärzte und Einrichtungen: API-Endpunkte und React-Komponenten auf Basis v
 <!-- cockpit:summary -->
 
 - **Status:** 🟢 aktiv
-- **Stand:** HC-01 abgeschlossen (`918da16`). HC-02 (Stammdaten) vollständig abgeschlossen inkl. Datenzugriffsschicht (243/243 Tests grün), noch keine API/UI.
-- **Nächster Schritt:** HC-04 (Ärzte und Einrichtungen: API/UI) planen.
+- **Stand:** HC-01/HC-02 abgeschlossen (243/243 Tests grün), noch keine API/UI. HC-03.1 (Auth-Konzept, ADR-007) spezifiziert, noch kein Schema/Code.
+- **Nächster Schritt:** HC-03.2 (Benutzer-/Sitzungsschema) umsetzen.
 - **Priorität:** P3
 
 <!-- /cockpit:summary -->

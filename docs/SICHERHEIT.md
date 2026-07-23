@@ -27,6 +27,8 @@ Mindestens erforderlich:
 
 Später möglich: Zwei-Faktor-Authentifizierung, Passkeys.
 
+Konkrete Strategie entschieden in ADR-007 (`docs/ENTSCHEIDUNGEN.md`) und `docs/specs/Authentifizierung.md`: serverseitige Sessions, Argon2id, sitzungsgebundenes CSRF-Token, CLI-basierte Ersteinrichtung/Passwort-Wiederherstellung, keine öffentliche Registrierung.
+
 ## Transportverschlüsselung
 
 - Produktion ausschließlich über HTTPS.

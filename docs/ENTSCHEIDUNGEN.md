@@ -3,6 +3,8 @@
 Format pro Entscheidung: Datum, Ausgangslage, betrachtete Optionen, Entscheidung, Begründung, Folgen, spätere Neubewertung. Übernommen aus `docs/PROJEKT.md` Abschnitt 17.
 
 > Stand nach HC-01 (technisches Fundament): ADR-001 bis ADR-006 sind verbindlich entschieden (Status „Angenommen") und als technisches Grundgerüst umgesetzt (siehe `docs/fortschritt/HC-01.md`). ADR-007 bis ADR-009 bleiben bewusst offen, sie betreffen spätere Phasen (HC-03, HC-11, HC-05 — Nummerierung nach `docs/ROADMAP.md`, dort seit HC-01 um eins verschoben gegenüber `docs/PROJEKT.md` Abschnitt 14).
+>
+> Stand nach HC-03.1 (Authentifizierungs- und Sicherheitskonzept, 2026-07-23): ADR-007 (Authentifizierungsstrategie) ist zusätzlich entschieden (Status „Angenommen"), siehe unten sowie `docs/specs/Authentifizierung.md` und `docs/fortschritt/HC-03.1.md`. ADR-008 und ADR-009 bleiben weiterhin offen.
 
 ## ADR-001 — SQLite als produktive Datenbank
 
@@ -215,10 +217,40 @@ Regeln:
 
 ## ADR-007 — Authentifizierungsstrategie
 
-- **Ausgangslage:** Mindestanforderungen aus `SICHERHEIT.md` (Anmeldung, sichere Sessions, CSRF, Brute-Force-Schutz) stehen fest, konkrete Umsetzung nicht.
-- **Entscheidung:** offen.
-- **Neubewertung:** vor HC-03 (Authentifizierung und Sicherheit, siehe docs/ROADMAP.md).
-- **Status:** offen
+- **Datum:** 2026-07-23
+- **Ausgangslage:** Mindestanforderungen aus `SICHERHEIT.md` (Benutzeranmeldung, sichere Passwortspeicherung, Session-Timeout, Schutz vor Brute Force, CSRF-Schutz bei Cookie-Sessions, sichere Cookies, Logout auf allen Geräten) standen fest, die konkrete Umsetzungsstrategie nicht. HealthChron ist zunächst eine Einzelnutzeranwendung (ADR-002), es gibt keine öffentliche Registrierung und keinen Mehrmandantenbetrieb. Vor HC-03.2 (Benutzer- und Sitzungsschema) muss die Grundsatzstrategie feststehen, damit das Datenbankschema nicht auf Basis unentschiedener Grundsatzfragen entworfen wird.
+- **Betrachtete Optionen:**
+
+  | Bereich                              | Kandidat A                                                         | Kandidat B                                             | Kandidat C           |
+  | ------------------------------------- | -------------------------------------------------------------------- | --------------------------------------------------------- | ---------------------- |
+  | Session-Strategie                    | serverseitige Sessions (Session-ID im Cookie, Sitzungsdaten in DB)   | JWT im Cookie oder Browser-Storage (stateless)             | —                     |
+  | Passwort-Hashing                     | Argon2id                                                              | bcrypt                                                     | scrypt                |
+  | CSRF-Schutz                          | sitzungsgebundenes Synchronizer-Token (serverseitig gespeichert)      | Double-Submit-Cookie                                       | —                     |
+  | Ersteinrichtung/Passwort-Wiederherstellung | CLI-basiert (lokaler administrativer Zugriff)                   | öffentliche Registrierung mit E-Mail-Reset                 | —                     |
+
+- **Entscheidung:**
+  - Serverseitige Sessions. Kein JWT im Browser-Storage oder in einem für JavaScript lesbaren Cookie.
+  - Argon2id für Passwort-Hashes (Bibliothek und konkrete Parameter erst in HC-03.3, nicht Teil dieser Entscheidung als Code).
+  - Sitzungsgebundenes CSRF-Token (Synchronizer-Pattern): serverseitig als Hash gespeichert, an die jeweilige Session gebunden.
+  - CLI-basierte Ersteinrichtung des ersten Kontos und CLI-basierte Passwort-Wiederherstellung. Keine öffentliche Registrierung, keine E-Mail-basierte Passwort-Wiederherstellung.
+  - Sichere Cookies: `HttpOnly`, `Secure` in Produktion, `SameSite=Strict` als Ausgangspunkt (keine erkennbare Cross-Site-Notwendigkeit; endgültige Festlegung mit der konkreten Implementierung in HC-03.4).
+  - Sitzungsablauf über sowohl Idle- als auch Absolut-Timeout (konkrete Spalten in HC-03.2, konkrete Dauerwerte in HC-03.4).
+  - Schutz vor Brute Force über eine dedizierte `login_attempts`-Datengrundlage (HC-03.2), Rate-Limiting-Logik darauf aufbauend in HC-03.5.
+  - Eine optionale, ungenutzte `external_identity_id` an `users` bereitet eine spätere zentrale ChronSuite-Identität vor, ohne aktuelle Abhängigkeit zu ChronCore (kein Fremdschlüssel, keine Netzwerkverbindung, keine automatische Befüllung, kein Login über dieses Feld).
+- **Begründung:**
+  - Serverseitige Sessions erlauben serverseitigen, sofortigen Widerruf einzelner oder aller Sitzungen eines Benutzers — von `SICHERHEIT.md` ausdrücklich als „Logout auf allen Geräten" gefordert. Ein stateless JWT bräuchte dafür ohnehin eine serverseitige Sperrliste, was den Hauptvorteil von JWT (kein serverseitiger Zustand) wieder aufhebt, bei gleichzeitig höherer Komplexität.
+  - Argon2id ist der aktuell von OWASP empfohlene Algorithmus für Passwort-Hashing, widerstandsfähiger gegen GPU-/ASIC-gestützte Angriffe als bcrypt und in aktiven, gepflegten Node.js-Bibliotheken verfügbar.
+  - Ein sitzungsgebundenes CSRF-Token passt zum bereits gewählten Session-Modell und lässt sich zusammen mit der Session widerrufen; ein Double-Submit-Cookie wäre ein zusätzlicher, von der Session unabhängiger Mechanismus ohne erkennbaren Vorteil für diesen Anwendungsfall.
+  - CLI-basierte Ersteinrichtung passt zur Einzelnutzer-Ausrichtung: kein öffentlicher Registrierungs-Endpunkt nötig, kleinere Angriffsfläche, keine Mailversand-Infrastruktur ausschließlich für einen Passwort-Reset. Physischer beziehungsweise administrativer Zugriff auf das selbst gehostete System wird als gegeben vorausgesetzt (Local-First-Grundprinzip, `SICHERHEIT.md`).
+- **Folgen:**
+  - Kein JWT-Handling, keine JWT-Bibliothek im Projekt notwendig.
+  - Das Datenbankschema (HC-03.2) muss Sessions inklusive Ablaufzeitpunkten und CSRF-Token-Hash sowie Login-Versuche abbilden.
+  - Argon2id-Bibliothek wird erst in HC-03.3 als Abhängigkeit eingeführt, nicht in HC-03.1 oder HC-03.2.
+  - CLI-Tooling für Ersteinrichtung und Passwort-Wiederherstellung ist ein eigener Umsetzungsschritt (HC-03.3).
+  - Es entsteht keine öffentliche Registrierungsseite oder -API in der gesamten Anwendung.
+  - Eine spätere Mehrbenutzererweiterung über ChronSuite (zentrale Identität) bleibt möglich, ohne das lokale Primärschlüsselmodell (`users.id`) zu brechen (siehe `external_identity_id`).
+- **Neubewertung:** bei einer Mehrbenutzererweiterung über ChronSuite (zentrale Identität), oder falls sich die Einzelnutzer-Prämisse (ADR-002) grundlegend ändert.
+- **Status:** Angenommen
 
 ## ADR-008 — Backup-Verschlüsselung
 

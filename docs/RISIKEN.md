@@ -165,6 +165,22 @@ Diese vier Risiken betreffen die spätere Implementierung (ab HC-02.2). Grundlag
 
 **Status:** adressiert seit HC-02.4.
 
+## Ergänzte Risiken nach ADR-007 (Authentifizierungsstrategie)
+
+### 23. CLI-basierte Ersteinrichtung und Passwort-Wiederherstellung ohne E-Mail-Fallback
+
+**Risiko:** Verliert die einzige Nutzerin oder der einzige Nutzer den administrativen Zugriff (CLI/Serverzugriff) und das Passwort gleichzeitig, gibt es keinen E-Mail-basierten Wiederherstellungsweg (bewusste Entscheidung, ADR-007). Eine Wiederherstellung ist dann nur über direkten Datenbankzugriff möglich.
+
+**Bewertung:** Für den Einzelnutzerbetrieb mit ohnehin vorausgesetztem administrativem Zugriff auf die eigene Infrastruktur (Local-First-Grundprinzip) gering.
+
+**Maßnahmen:**
+
+- CLI-Wiederherstellungswerkzeug (HC-03.3) muss ohne laufenden Login-Zustand funktionieren (direkter, lokal ausgeführter Prozess).
+- Dokumentierter Rückfall über Datenbank-Backup/-Snapshot (siehe HC-11).
+- Keine automatische Kontosperre, die administrativen CLI-Zugriff selbst blockiert.
+
+**Status:** offen, akzeptiertes Restrisiko passend zur Einzelnutzer- und Local-First-Ausrichtung. Wird bei einer ChronSuite-Mehrbenutzererweiterung neu bewertet.
+
 ### 18. Unklare Arzt-Einrichtungs-Historie
 
 **Risiko:** Wechsel der Einrichtung und parallele Tätigkeiten an mehreren Einrichtungen werden falsch dargestellt, wenn Zuordnungszeiträume sich unbemerkt überschneiden oder mehrfach als primär markiert sind.

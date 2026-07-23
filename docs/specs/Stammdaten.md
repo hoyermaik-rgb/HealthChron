@@ -67,7 +67,7 @@ Keine SQL-Migration, keine Drizzle-Schemadatei. Dieser Abschnitt ist ein Entwurf
 | Eindeutigkeitsregeln     | Keine harte Datenbank-Eindeutigkeit über Namen. Namensgleichheit ist ein erwarteter Realfall (siehe „Dubletten und Zusammenführung"), keine Unique-Constraint auf Namen.                                                                 |
 | Fremdschlüssel           | Keiner direkt. Fachrichtungen und Einrichtungen laufen über `doctor_specialties` und `doctor_facility_assignments`.                                                                                                                      |
 | Archivierungsstrategie   | `archived_at` gesetzt statt `DELETE`. Archivierte Ärzte bleiben in bestehenden Zuordnungen sichtbar, werden bei neuen Zuordnungen nicht mehr vorgeschlagen.                                                                              |
-| Spätere Beziehungen      | Arztbesuche (HC-05), verschreibender Arzt bei Medikamenten (HC-07), Audit-Log-Referenzen (HC-03.6).                                                                                                                                      |
+| Spätere Beziehungen      | Arztbesuche (HC-05), verschreibender Arzt bei Medikamenten (HC-07), Audit-Log-Referenzen (fachliches Audit-Logging, siehe „Hinweis zur Abgrenzung von HC-03" in `docs/ROADMAP.md`).                                                                                                                                      |
 | Offene Fragen            | Soll `title` strukturiert (Auswahlliste) oder Freitext sein? Empfehlung: Freitext, da akademische Titel in der Praxis stark variieren (siehe Dublettenfall „Titel einmal vorhanden, einmal nicht").                                      |
 
 **Abweichung vom Auftrag, bewusst dokumentiert:** Der Auftrag listet `specialty_id` als einzelne Spalte an `doctors`, verlangt in Abschnitt 6 zugleich aber ausdrücklich „Ein Arzt kann mehrere Fachrichtungen haben" sowie „primäre und zusätzliche Fachrichtung" (Abschnitt 8) und schlägt in Abschnitt 18 selbst eine `doctor_specialties`-Verknüpfungstabelle vor. Eine einzelne `specialty_id`-Spalte kann keine Mehrfachzuordnung abbilden. Diese Spezifikation verzichtet daher bewusst auf eine flache `specialty_id`-Spalte an `doctors` und bildet Fachrichtungen ausschließlich über `doctor_specialties` ab, mit `is_primary` zur Kennzeichnung der primären Fachrichtung — analog zum bereits vorgegebenen `is_primary`-Muster bei `doctor_facility_assignments`. Diese Auflösung des Widerspruchs im Auftrag wird hier offen benannt statt stillschweigend entschieden.
@@ -277,7 +277,7 @@ Gilt ergänzend zu `docs/SICHERHEIT.md`:
 
 ## Audit-Anforderungen
 
-Änderungen an Stammdaten müssen später auditierbar sein. Das Audit speichert Aktion und technische Referenzen, keine vollständigen Datensätze. Mögliche künftige Audit-Ereignisse (Umsetzung in HC-03.6 — Audit-Logging, auf Basis der bereits in HC-01 angelegten technischen `audit_log`-Tabelle):
+Änderungen an Stammdaten müssen später auditierbar sein. Das Audit speichert Aktion und technische Referenzen, keine vollständigen Datensätze. Mögliche künftige Audit-Ereignisse (Umsetzung als eigenständiges, cross-cutting Vorhaben nach HC-03.2, auf Basis der bereits in HC-01 angelegten technischen `audit_log`-Tabelle, siehe „Hinweis zur Abgrenzung von HC-03" in `docs/ROADMAP.md`):
 
 ```text
 doctor.created
@@ -292,7 +292,7 @@ specialty.created
 specialty.updated
 ```
 
-In HC-02 wird keine Audit-Funktion implementiert. Das fachliche Audit-Konzept für Stammdaten-Ereignisse wird erst mit HC-03.6 umgesetzt, sobald Authentifizierung (ADR-007) entschieden ist und ein `userId` sinnvoll erfasst werden kann (siehe `backend/src/database/schema/auditLog.ts`, Kommentar aus HC-01).
+In HC-02 wird keine Audit-Funktion implementiert. Das fachliche Audit-Konzept für Stammdaten-Ereignisse wird erst umgesetzt, sobald ein `userId` sinnvoll erfasst werden kann (siehe `backend/src/database/schema/auditLog.ts`, Kommentar aus HC-01). Authentifizierung ist mit ADR-007 (`docs/ENTSCHEIDUNGEN.md`) entschieden; `userId` wird konkret verfügbar, sobald `users` mit HC-03.2 existiert.
 
 ## Import und Export
 

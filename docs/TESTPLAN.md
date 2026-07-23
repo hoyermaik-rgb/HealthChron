@@ -102,7 +102,7 @@ API-/UI-Tests folgen erst mit HC-04, hier weiterhin nur geplant. Details: `docs/
 - Keine Stammdaten (Namen, Adressen, Kontaktdaten) in technischen Logs.
 - Keine internen Datenbankfehler im Frontend sichtbar.
 - Ausschließlich parametrisierte beziehungsweise Drizzle-Abfragen, keine zusammengesetzten SQL-Strings.
-- Archivierung ist auditierbar (sobald HC-03.6 umgesetzt ist).
+- Archivierung ist auditierbar (sobald das fachliche Audit-Logging umgesetzt ist, siehe „Hinweis zur Abgrenzung von HC-03" in `docs/ROADMAP.md`).
 
 ## Fortschrittsbericht-Schema
 

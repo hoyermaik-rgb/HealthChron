@@ -52,13 +52,13 @@ _Entspricht einem Teilbereich von „Phase HC-01" in `docs/PROJEKT.md` Abschnitt
 
 _Entspricht „Phase HC-02" in `docs/PROJEKT.md` Abschnitt 14._
 
-- [ ] HC-03.1 Benutzeranmeldung
-- [ ] HC-03.2 sichere Sessions
-- [ ] HC-03.3 CSRF-Schutz
-- [ ] HC-03.4 Rate Limiting
-- [ ] HC-03.5 sichere Konfiguration
-- [ ] HC-03.6 Audit-Logging
-- [ ] HC-03.7 Logout und Session-Ablauf
+> **Hinweis zur Abgrenzung von HC-03 (2026-07-23):** Nach der fachlichen Spezifikation (`docs/specs/Authentifizierung.md`) und ADR-007 (`docs/ENTSCHEIDUNGEN.md`) wird HC-03 analog zu HC-02 in Spezifikation, Schema und Umsetzung unterteilt, statt der ursprünglich aus `docs/PROJEKT.md` übernommenen sieben Teilaufgaben. Die bisherigen Punkte „sichere Konfiguration" und „Rate Limiting" gehen in HC-03.5 auf. „Audit-Logging" (vormals HC-03.6) ist keine eigene HC-03-Teilaufgabe mehr: Authentifizierungs-relevante Ereignisse sind bereits über `sessions`/`login_attempts` selbst nachvollziehbar; das umfassendere fachliche Audit-Logging für Datenänderungen (siehe `docs/specs/Stammdaten.md`) bleibt ein eigenständiges, cross-cutting Vorhaben, das eine `userId` aus HC-03.2 voraussetzt, aber keiner festen HC-03-Nummer mehr zugeordnet ist. Keine Phasennummer wurde dafür geändert.
+
+- [x] HC-03.1 Authentifizierungs- und Sicherheitskonzept (Spezifikation und ADR-007) — `docs/specs/Authentifizierung.md`
+- [ ] HC-03.2 Benutzer- und Sitzungsschema (Datenbankschema, Migration: `users`, `sessions`, `login_attempts`)
+- [ ] HC-03.3 Setup- und Passwortverwaltung (CLI-Ersteinrichtung, Argon2id, Passwort-Wiederherstellung)
+- [ ] HC-03.4 Login, Logout und Sitzungsprüfung
+- [ ] HC-03.5 CSRF, Rate Limiting und Sicherheitsheader
 
 **Abnahmekriterium:** Unangemeldete Benutzer erhalten keinen Zugriff auf Gesundheitsdaten.
 

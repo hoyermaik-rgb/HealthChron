@@ -136,6 +136,14 @@ Noch keine API, keine React-Komponenten, keine Paperless-Anbindung — das ist H
 
 Fachliche Details, Datenmodell-Entwurf und offene Fragen: `docs/specs/Stammdaten.md`. Implementierungsdetails: `docs/fortschritt/HC-02-Schema.md` (Schema/Migration) und `docs/fortschritt/HC-02.4.md` (Datenzugriffsschicht).
 
+## Authentifizierung (HC-03)
+
+Grundsatzstrategie mit ADR-007 entschieden (`docs/ENTSCHEIDUNGEN.md`): serverseitige Sessions (kein JWT im Browser-Speicher), Argon2id für Passwort-Hashes, sitzungsgebundenes CSRF-Token, CLI-basierte Ersteinrichtung und Passwort-Wiederherstellung, keine öffentliche Registrierung. Fachliche Details: `docs/specs/Authentifizierung.md`.
+
+Eine optionale, aktuell ungenutzte `external_identity_id`-Spalte an der künftigen `users`-Tabelle bereitet eine spätere zentrale ChronSuite-Identität vor, ohne aktuelle Abhängigkeit zu einem ChronCore-System (kein Fremdschlüssel, keine Netzwerkverbindung, kein Login über dieses Feld).
+
+**Stand:** spezifiziert, noch nicht implementiert. Kein Datenbankschema, keine Migration, keine API, keine Benutzeroberfläche. Datenbankschema und Migration folgen in HC-03.2.
+
 ## Datenmodell
 
 ### Bereits angelegt (HC-01, rein technisch)
