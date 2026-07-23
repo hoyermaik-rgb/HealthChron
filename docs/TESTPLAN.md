@@ -61,7 +61,14 @@ Eine bloße Implementierung ohne Tests und Dokumentation gilt nicht als abgeschl
 
 ## Tests: HC-02 — Medizinische Stammdaten
 
-Grundlage: `docs/specs/Stammdaten.md`. Schema- und Constraint-Ebene seit HC-02.2 implementiert und automatisiert getestet: `backend/tests/integration/masterData.test.ts` (36 Integrationstests, da Constraints/Fremdschlüssel eine echte SQLite-Verbindung erfordern). CRUD-/API-Tests folgen erst mit HC-02.4/HC-04, hier weiterhin nur geplant.
+Grundlage: `docs/specs/Stammdaten.md`. Schema- und Constraint-Ebene seit HC-02.2 implementiert und automatisiert getestet: `backend/tests/integration/masterData.test.ts` (36 Integrationstests, da Constraints/Fremdschlüssel eine echte SQLite-Verbindung erfordern).
+
+Datenzugriffsschicht seit HC-02.4 implementiert und automatisiert getestet:
+
+- `backend/tests/unit/masterData/` — reine Domain-Logik ohne Datenbank: Feldvalidierung, Pagination, Fachrichtungsnormalisierung, Anzeigenamen-Ableitung, Fehlerabbildung, `isAssignmentActive` (76 Unit-Tests).
+- `backend/tests/integration/masterData/` — ein Testfile je Repository plus ein Sicherheits-/Architekturtest, gegen eine echte, migrierte SQLite-Testdatenbank (97 Integrationstests): CRUD/Filter/Sortierung/Pagination, Archivierung/Wiederherstellung, transaktionale Mehrschrittoperationen inklusive Rollback-Test, Primärkennzeichnung, referenzielle Integrität, Sicherheits-/Architekturprüfungen.
+
+API-/UI-Tests folgen erst mit HC-04, hier weiterhin nur geplant. Details: `docs/fortschritt/HC-02.4.md`.
 
 ### Validierung (seit HC-02.2 auf Schema-/Constraint-Ebene abgedeckt)
 

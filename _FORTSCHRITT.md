@@ -1,6 +1,6 @@
 # HealthChron — Fortschritt
 
-**Letzte Aktualisierung:** 2026-07-23
+**Letzte Aktualisierung:** 2026-07-23 (HC-02.4)
 **Status:** 🟢 aktiv
 **Priorität:** P3 (irgendwann)
 
@@ -47,7 +47,7 @@ HealthChron (Arbeitstitel, noch nicht final) ist eine persönliche, selbst gehos
 - ADR-001 bis ADR-006 in `docs/ENTSCHEIDUNGEN.md` sind verbindlich („Angenommen") — insbesondere SQLite als DB, eigenständige Anwendung (kein SymptoChron-Modul), Drizzle ORM + `better-sqlite3` (kein Prisma, keine reine SQL-Schicht) nicht ohne neue Entscheidung revidieren.
 - Alle produktiven DB-Zugriffe ausschließlich über die zentrale serverseitige Datenbankschicht (`backend/src/database/`), nie direkt aus React/Browser (siehe ADR-006).
 - `docs/ROADMAP.md`-Nummerierung ist seit HC-01 um eins gegenüber `docs/PROJEKT.md` Abschnitt 14 verschoben (siehe Hinweis am Anfang von `docs/ROADMAP.md`) — `docs/PROJEKT.md` selbst nicht umnummerieren.
-- Seit HC-02.2 zusätzlich Stammdaten-Tabellen (`doctors`, `medical_facilities`, `specialties`, `addresses`, `doctor_specialties`, `doctor_facility_assignments`), rein Schema-Ebene — noch keine medizinische Fachlogik, keine Arztbesuchs-/Medikamenten-Tabellen, keine API/UI darauf.
+- Seit HC-02.2 zusätzlich Stammdaten-Tabellen (`doctors`, `medical_facilities`, `specialties`, `addresses`, `doctor_specialties`, `doctor_facility_assignments`). Seit HC-02.4 zentrale Datenzugriffsschicht dafür unter `backend/src/modules/masterData/` (Repositories, keine generische Basisklasse, siehe `docs/fortschritt/HC-02.4.md`) — noch keine API/UI, keine Arztbesuchs-/Medikamenten-Tabellen.
 - Migrationen laufen explizit (`npm run db:migrate`), Server bricht Start bei nicht migriertem Schema ab — keine automatische Migration beim Produktivstart einführen ohne neue Entscheidung.
 - Neue Ideen zuerst gegen Erfolgskriterien & Nicht-Ziele prüfen. Passt es nicht: als Backlog-Punkt unter „Offene Fragen" parken, nicht ungefragt umsetzen.
 
@@ -58,23 +58,25 @@ HealthChron (Arbeitstitel, noch nicht final) ist eine persönliche, selbst gehos
 ### Aktueller Stand
 
 - HC-01 (technisches Fundament) abgeschlossen und committed (`918da16`, Details `docs/fortschritt/HC-01.md`). Roadmap seither umnummeriert (siehe `docs/ROADMAP.md`).
-- HC-02 (Medizinische Stammdaten): HC-02.1–.3 abgeschlossen (Spezifikation + Schema + Migration, sechs Tabellen mit FK/Constraints/Indizes, 70/70 Tests grün). ADR-010 (UUIDv7) „Angenommen". HC-02.4 (Datenzugriffsschicht) und API/UI (HC-04) offen. Drei dokumentierte Abweichungen von der Spezifikation in `doctors` (`phone`/`email`, `ui_color`, persistiertes `display_name`) sind bestätigt (Teil des beauftragten HC-02.2-Scopes) — siehe `docs/fortschritt/HC-02-Schema.md`.
-- Vollständige Nachverifikation am 2026-07-23: `format:check` (zuvor nicht geprüft, Formatierungsdrift auf drei Schemadateien behoben), Lint, Build, Migration gegen leere Testdatenbank, `db:check` erneut grün; vier fehlende Testfälle ergänzt (UUID-Eindeutigkeit, doppelter Primärschlüssel, Hausnummer mit Buchstaben, PLZ mit führender Null); Mermaid-ER-Diagramm in `docs/specs/Stammdaten.md` ergänzt.
-- Keine medizinische Fachlogik implementiert.
+- HC-02 (Medizinische Stammdaten) **vollständig abgeschlossen**: HC-02.1–.4 erledigt (Spezifikation, Schema+Migration, zentrale Datenzugriffsschicht `backend/src/modules/masterData/`). ADR-010 (UUIDv7) „Angenommen". 243/243 Tests grün (36 Schema-/Migrationstests HC-02.2 + 76 Unit- + 97 Integrationstests HC-02.4 + 30 technische HC-01 + 4 Frontend). Details: `docs/fortschritt/HC-02-Schema.md` (Schema), `docs/fortschritt/HC-02.4.md` (Datenzugriffsschicht).
+- HC-02.4 bewusst ohne generische `BaseRepository`-Basisklasse (sechs fachlich eigenständige Repositories), Fehler ausschließlich als typisierte `RepositoryError`-Unterklassen, Mehrschrittoperationen transaktional über den bestehenden `withTransaction`-Helfer. Keine Schemaänderung, keine neue Migration.
+- API/UI (HC-04) offen. Keine medizinische Fachlogik implementiert.
 
 ### Nächster Schritt
 
-HC-02.4 (zentrale Datenzugriffsschicht für Stammdaten) umsetzen, dabei klären, wie `display_name` synchron zu `title`/`first_name`/`last_name` gehalten wird.
+HC-04 (Ärzte und Einrichtungen: API-Endpunkte und React-Komponenten auf Basis von `backend/src/modules/masterData/`) planen und umsetzen.
 
 ### Offene Fragen / Blocker / Backlog
 
-- [ ] Verbleibende offene Fragen aus `docs/specs/Stammdaten.md` vor HC-02.4 klären (u. a. Kontaktstruktur, Titel-Feld, Überschneidungsvalidierung).
+- [ ] Verbleibende offene Fragen aus `docs/specs/Stammdaten.md` vor HC-04 klären (u. a. Kontaktstruktur, Titel-Feld, Archivierung eines Arztes mit aktiver Zuordnung: blockieren oder nur warnen?).
+- [ ] `display_name`-Synchronisation zu `title`/`first_name`/`last_name` in der künftigen API-Schicht entscheiden (Repository liefert bereits `effectiveDisplayName` als Ableitung, siehe `docs/fortschritt/HC-02.4.md`).
 - [ ] ADR-007–009: Auth-Strategie (vor HC-03), Backup-Verschlüsselung (vor HC-11), PWA-Zeitpunkt (nach HC-05) — kein aktueller Blocker.
 - [ ] `journal_mode` (aktuell „delete") vor HC-11 „Backup und Restore" gegen WAL neu bewerten (siehe `docs/RISIKEN.md`).
 - [ ] Dev-Tooling-Sicherheitslücken (esbuild/Vite/Vitest, Risiko 14 in `docs/RISIKEN.md`) — Fix erfordert Major-Upgrade, noch nicht eingeplant.
 
 ### Log (neueste zuerst — max. 10 Einträge à max. 3 Zeilen)
 
+- **2026-07-23** — HC-02.4 umgesetzt: zentrale Datenzugriffsschicht (6 Repositories, keine Basisklasse), 173 neue Tests (76 Unit + 97 Integration), keine Schemaänderung. HC-02 damit vollständig abgeschlossen.
 - **2026-07-23** — HC-02.2 vollständig nachverifiziert (kein neuer Commit, bereits committed): `format:check`-Lücke behoben, 4 fehlende Tests ergänzt (70/70 grün), Mermaid-ER-Diagramm ergänzt, Doku aktualisiert.
 - **2026-07-22** — HC-02.2/.3 umgesetzt: Schema+Migration für 6 Stammdaten-Tabellen, FK/Constraints/Indizes, 32 neue Tests (66/66 grün). ADR-010 angenommen.
 - **2026-07-22** — HC-02 spezifiziert (nicht implementiert): Ärzte, Einrichtungen, Fachrichtungen, Adressen, Zuordnungen. Roadmap abgegrenzt, 4 neue Risiken, ADR-010 vorgeschlagen.
@@ -90,8 +92,8 @@ HC-02.4 (zentrale Datenzugriffsschicht für Stammdaten) umsetzen, dabei klären,
 <!-- cockpit:summary -->
 
 - **Status:** 🟢 aktiv
-- **Stand:** HC-01 abgeschlossen (`918da16`). HC-02.1–.3 abgeschlossen und vollständig nachverifiziert: Stammdaten spezifiziert und als Datenbankschema/Migration umgesetzt (70/70 Tests grün), noch keine API/UI.
-- **Nächster Schritt:** HC-02.4 (zentrale Datenzugriffsschicht für Stammdaten) umsetzen.
+- **Stand:** HC-01 abgeschlossen (`918da16`). HC-02 (Stammdaten) vollständig abgeschlossen inkl. Datenzugriffsschicht (243/243 Tests grün), noch keine API/UI.
+- **Nächster Schritt:** HC-04 (Ärzte und Einrichtungen: API/UI) planen.
 - **Priorität:** P3
 
 <!-- /cockpit:summary -->

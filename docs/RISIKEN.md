@@ -115,7 +115,55 @@ Diese vier Risiken betreffen die spätere Implementierung (ab HC-02.2). Grundlag
 - keine Freitexte in Standardlogs
 - später begrenzte Feldlängen bei der Migration
 
-**Status:** offen, akzeptiertes Restrisiko — vollständig technisch nicht durchsetzbar, da Freitext naturgemäß beliebigen Inhalt zulässt. In der HC-02.2-Migration bewusst **keine** Längenbegrenzung für `notes` ergänzt: der Auftrag zu HC-02.2 nannte keinen konkreten Grenzwert, ein frei erfundener Wert wäre eine unbegründete Einschränkung gewesen. Bleibt offen für eine spätere, bewusst begründete Entscheidung.
+**Status:** teilweise adressiert seit HC-02.4. Der HC-02.2-Auftrag nannte keinen konkreten Grenzwert und die Datenbank-`CHECK`-Constraint enthält bewusst weiterhin keine Längenbegrenzung (keine Migration geändert). Der HC-02.4-Auftrag verlangt jedoch ausdrücklich „maximale sinnvolle Feldlängen" an der Repository-Grenze; `notes` ist dort auf 4000 Zeichen begrenzt (`FIELD_MAX_LENGTH.notes`, `backend/src/modules/masterData/domain/validation.ts`) — großzügig genug für organisatorische Hinweise, verhindert aber das Ablegen kompletter Dokumente über die zentrale Zugriffsschicht. Inhaltlich weiterhin nicht durchsetzbar (Freitext lässt beliebigen Inhalt innerhalb des Limits zu), akzeptiertes Restrisiko.
+
+### 19. Zu frühe generische Repository-Abstraktion
+
+**Risiko:** Eine gemeinsame `BaseRepository<T>`-Basisklasse für alle Stammdaten-Repositories würde die fachlichen Unterschiede zwischen den Tabellen verdecken: Ärzte und Einrichtungen werden archiviert, Fachrichtungen nur deaktiviert, Adressen unterliegen eigenen Lösch-/Nutzungsregeln, Zuordnungen haben zeitliche Gültigkeit, Such-/Sortierregeln unterscheiden sich fachlich pro Tabelle.
+
+**Maßnahmen:**
+
+- fachlich eigenständige Repository-Klassen je Tabelle (`AddressRepository`, `SpecialtyRepository`, `DoctorRepository`, `FacilityRepository`, `DoctorSpecialtyRepository`, `DoctorFacilityRepository`)
+- nur kleine gemeinsame technische Helfer (Pagination, Sortierrichtung, Fehlerabbildung, Zeile-zu-Domain-Mapper) statt einer generischen CRUD-Basisklasse
+- keine dynamische Tabellenlogik
+
+**Status:** umgesetzt seit HC-02.4 (siehe `backend/src/modules/masterData/`). Kein aktives Risiko mehr, solange künftige Repositories (z. B. für Arztbesuche, HC-05) diesem Muster folgen statt eine gemeinsame Basisklasse einzuführen.
+
+### 20. Unicode- und Suchnormalisierung
+
+**Risiko:** SQLites Standardkollation (`BINARY`) behandelt internationale Schreibweisen und deutsche Umlaute bei Vergleichen und `LIKE`-Suchen nur eingeschränkt (z. B. keine Groß-/Kleinschreibungs-Äquivalenz für „Ä"/„ä" ohne weitere Konfiguration).
+
+**Maßnahmen:**
+
+- `normalizeSpecialtyName` (HC-02.4) nutzt `toLocaleLowerCase("de-DE")` statt der einfachen ASCII-`toLowerCase()`, damit deutsche Umlaute beim Vergleich korrekt behandelt werden — automatisiert getestet (`backend/tests/unit/masterData/specialty.test.ts`).
+- Freitextsuche (`searchText` in `DoctorFilter`/`FacilityFilter`/`SpecialtyFilter`) verwendet SQLite-`LIKE`, das für Ansichts-/Filterzwecke case-sensitiv auf Nicht-ASCII-Zeichen bleibt (SQLites `LIKE` ist nur für ASCII case-insensitive) — keine scheinbar intelligente Fuzzy- oder Dublettenerkennung eingeführt.
+
+**Status:** offen, akzeptiertes Restrisiko für die Freitextsuche selbst (nur `normalizeSpecialtyName` ist von der Einschränkung ausgenommen). Eine vollständig Unicode-korrekte `LIKE`-Suche würde eine SQLite-Collation-Erweiterung oder eine andere Suchtechnologie erfordern — außerhalb des Umfangs von HC-02.4 (siehe Auftrag Abschnitt 18, „keine neue Volltextsuchmaschine").
+
+### 21. Race Condition bei primärer Zuordnung
+
+**Risiko:** Zwei parallele Schreibvorgänge könnten mehrere primäre Fachrichtungs- oder Einrichtungszuordnungen für denselben Arzt erzeugen, wenn nur Anwendungslogik ohne Datenbank-Absicherung greift.
+
+**Maßnahmen:**
+
+- `DoctorSpecialtyRepository.assign`/`setPrimary` und `DoctorFacilityRepository.assign`/`setPrimary` demoten die bisherige primäre Zuordnung und setzen die neue innerhalb derselben `withTransaction`-Transaktion (kein Zwischenzustand mit zwei Primärzuordnungen sichtbar).
+- Die Datenbank sichert zusätzlich über die bereits bestehenden partiellen Unique-Indizes ab (`doctor_specialties_one_primary_idx`, `doctor_facility_assignments_one_active_primary_idx`, beide HC-02.2) — die Transaktion allein wäre bei einer Mehrbenutzer-Erweiterung nicht ausreichend, siehe Risiko 11 („Gleichzeitige SQLite-Schreibzugriffe").
+- Automatisiert getestet: wiederholte `setPrimary`-Aufrufe erzeugen nie mehr als eine primäre Zeile je Arzt.
+
+**Status:** adressiert seit HC-02.4 für den aktuellen Einzelnutzerbetrieb (SQLite erlaubt ohnehin nur einen gleichzeitigen Schreibvorgang, siehe Risiko 11). Bei einer späteren Mehrbenutzererweiterung (siehe ADR-001, „Neubewertung") sollte der partielle Unique-Index erneut explizit als alleinige, transaktionsunabhängige Absicherung geprüft werden.
+
+### 22. Archivierte Stammdaten und neue Beziehungen
+
+**Risiko:** Ein archivierter Arzt oder eine archivierte Einrichtung könnte versehentlich einer neuen Zuordnung zugewiesen werden, obwohl beide als „nicht mehr aktiv im laufenden Betrieb" gelten.
+
+**Maßnahmen:**
+
+- `DoctorFacilityRepository.assign` prüft `archivedAt` von Arzt und Einrichtung vor dem Anlegen einer neuen Zuordnung und lehnt mit `InvalidStateError` ab.
+- `DoctorSpecialtyRepository.assign` lehnt die Zuordnung zu einer deaktivierten Fachrichtung ab.
+- Bestehende (historische) Zuordnungen bleiben in jedem Fall lesbar, unabhängig vom Archivierungsstatus der referenzierten Ärzte/Einrichtungen.
+- Automatisiert getestet (`backend/tests/integration/masterData/doctorFacilityRepository.test.ts`, `doctorSpecialtyRepository.test.ts`).
+
+**Status:** adressiert seit HC-02.4.
 
 ### 18. Unklare Arzt-Einrichtungs-Historie
 
@@ -128,4 +176,4 @@ Diese vier Risiken betreffen die spätere Implementierung (ab HC-02.2). Grundlag
 - Primärkennzeichnung (`is_primary`) mit Eindeutigkeitsregel
 - Überschneidungsvalidierung (Anwendungslogik, siehe „Offene Fragen" in `docs/specs/Stammdaten.md`)
 
-**Status:** teilweise adressiert seit HC-02.2. Primärkennzeichnung ist jetzt als Datenbank-Constraint umgesetzt (partieller Unique-Index `doctor_facility_assignments_one_active_primary_idx`, höchstens eine aktive primäre Zuordnung je Arzt) und automatisiert getestet. Die Überschneidungsvalidierung zeitlich überlappender, nicht-primärer Zuordnungen bleibt offen — SQLite kann Bereichsüberlappungen nicht als einfache Constraint abbilden, das ist weiterhin Anwendungslogik für HC-02.4/HC-04.
+**Status:** teilweise adressiert seit HC-02.2, Primärkennzeichnung seit HC-02.4 zusätzlich auf Anwendungsebene abgesichert. Primärkennzeichnung ist als Datenbank-Constraint umgesetzt (partieller Unique-Index `doctor_facility_assignments_one_active_primary_idx`, höchstens eine aktive primäre Zuordnung je Arzt) und automatisiert getestet; `DoctorFacilityRepository.setPrimary`/`assign` setzen die Primärkennzeichnung zusätzlich transaktional um (siehe Risiko 21). Die Überschneidungsvalidierung zeitlich überlappender, nicht-primärer Zuordnungen bleibt bewusst offen: Der HC-02.4-Auftrag stellt ausdrücklich klar, dass „Überschneidungen nicht pauschal verhindert werden dürfen, da parallele Tätigkeiten zulässig sind" — das ist keine technische Lücke, sondern eine fachliche Entscheidung, weiterhin Anwendungslogik für HC-04, falls künftig überhaupt benötigt.

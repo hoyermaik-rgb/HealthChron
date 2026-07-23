@@ -116,9 +116,25 @@ Stammdatenmodul
 - Historische Arztbesuche dürfen durch spätere Stammdatenänderungen (zum Beispiel eine neue Adresse einer Einrichtung) nicht verfälscht werden. Für historische Daten werden dafür später Snapshot- oder Versionierungsregeln benötigt — offene Frage, siehe `docs/specs/Stammdaten.md` und `docs/RISIKEN.md`.
 - Keine medizinische Geschäftslogik im Frontend; das Stammdatenmodul liefert später (HC-04) ausschließlich Daten und Validierungsergebnisse über die API.
 
-**Stand seit HC-02.2:** Datenbankschema, Fremdschlüssel, Constraints und Indizes sind implementiert und migriert (`backend/src/database/schema/`, Migration `0001_amused_wild_pack.sql`). Noch keine API, keine React-Komponenten, keine Geschäftslogik, keine Paperless-Anbindung — das ist HC-02.4 (Datenzugriffsschicht) beziehungsweise HC-04 (API/UI) vorbehalten.
+**Stand seit HC-02.2:** Datenbankschema, Fremdschlüssel, Constraints und Indizes sind implementiert und migriert (`backend/src/database/schema/`, Migration `0001_amused_wild_pack.sql`).
 
-Fachliche Details, Datenmodell-Entwurf und offene Fragen: `docs/specs/Stammdaten.md`. Implementierungsdetails: `docs/fortschritt/HC-02-Schema.md`.
+**Stand seit HC-02.4:** Zentrale Datenzugriffsschicht implementiert unter `backend/src/modules/masterData/`:
+
+```text
+masterData/
+├── domain/          Domain-Verträge (Address, Doctor, MedicalFacility, Specialty,
+│                     DoctorSpecialty, DoctorFacilityAssignment), Pagination,
+│                     Fehlerklassen, zentrale Feldvalidierung
+└── repositories/     AddressRepository, SpecialtyRepository, DoctorRepository,
+                       FacilityRepository, DoctorSpecialtyRepository,
+                       DoctorFacilityRepository, gemeinsame Zeile-zu-Domain-Mapper
+```
+
+Bewusst keine generische `BaseRepository`-Basisklasse (siehe `docs/fortschritt/HC-02.4.md`, Abschnitt „Architekturentscheidungen"): jedes Repository bildet seine eigene fachliche Archivierungs-/Historisierungslogik ab. Fehler werden ausschließlich als kontrollierte `RepositoryError`-Unterklassen (`NotFoundError`, `ValidationError`, `ConflictError`, `ReferenceInUseError`, `InvalidStateError`, `DatabaseFailureError`) nach außen gegeben, nie als rohe SQLite-Fehler. Mehrschrittoperationen (`FacilityRepository.createWithAddress`/`replaceAddress`, `DoctorRepository.archive`/`restore`, `setPrimary` in beiden Zuordnungs-Repositories) laufen über den bestehenden `withTransaction`-Helfer (HC-01, ADR-006).
+
+Noch keine API, keine React-Komponenten, keine Paperless-Anbindung — das ist HC-04 (API/UI) vorbehalten.
+
+Fachliche Details, Datenmodell-Entwurf und offene Fragen: `docs/specs/Stammdaten.md`. Implementierungsdetails: `docs/fortschritt/HC-02-Schema.md` (Schema/Migration) und `docs/fortschritt/HC-02.4.md` (Datenzugriffsschicht).
 
 ## Datenmodell
 

@@ -37,16 +37,16 @@ Nach dem HC-00-Basiscommit (`e79d386`) wurden alle sechs Architekturgrundentsche
 
 **Abnahmekriterium:** Projekt lässt sich lokal und per Docker starten, baut erfolgreich, öffnet eine SQLite-Datenbank, führt Migrationen aus, stellt eine minimale API und ein minimales Frontend bereit, Tests laufen erfolgreich. Keine medizinische Fachlogik. Bericht: `docs/fortschritt/HC-01.md`.
 
-## Phase HC-02 — Medizinische Stammdaten
+## Phase HC-02 — Medizinische Stammdaten (✅ abgeschlossen, 2026-07-23)
 
 _Entspricht einem Teilbereich von „Phase HC-01" in `docs/PROJEKT.md` Abschnitt 14. Ursprünglich als breitere „Datenbankgrundlage" beschrieben; am 2026-07-22 auf Stammdaten abgegrenzt (siehe `docs/fortschritt/HC-02-Spezifikation.md`) — Modellierung von Arztbesuchen, Fahrten/Kosten und Medikamenten ist in die jeweils dafür vorgesehenen späteren Phasen verschoben (HC-05, HC-06, HC-07), Audit-Logging bleibt bei HC-03.6._
 
 - [x] HC-02.1 Fachliche Spezifikation (Ärzte, Einrichtungen, Fachrichtungen, Adressen, Zuordnungen) — `docs/specs/Stammdaten.md`
 - [x] HC-02.2 Datenbankschema für Stammdaten entwerfen — `backend/src/database/schema/{addresses,specialties,doctors,medicalFacilities,doctorSpecialties,doctorFacilityAssignments}.ts`
 - [x] HC-02.3 Migrationen für Stammdaten einführen — `backend/src/database/migrations/0001_amused_wild_pack.sql`
-- [ ] HC-02.4 Zentrale Datenzugriffsschicht für Stammdaten (ohne API/UI, siehe HC-04)
+- [x] HC-02.4 Zentrale Datenzugriffsschicht für Stammdaten (ohne API/UI, siehe HC-04) — `backend/src/modules/masterData/`
 
-**Abnahmekriterium:** Ärzte, Einrichtungen, Fachrichtungen und ihre Beziehungen können strukturiert gespeichert, gelesen und migriert werden. Arztbesuche, Fahrten/Kosten, Medikamente und das fachliche Audit-Log gehören nicht zu diesem Schritt. Schema, Fremdschlüssel, Constraints, Indizes und Migration seit HC-02.2 umgesetzt und automatisiert getestet (`backend/tests/integration/masterData.test.ts`); Zugriffsschicht (HC-02.4) sowie API/UI (HC-04) folgen separat.
+**Abnahmekriterium:** Ärzte, Einrichtungen, Fachrichtungen und ihre Beziehungen können strukturiert gespeichert, gelesen und migriert werden. Arztbesuche, Fahrten/Kosten, Medikamente und das fachliche Audit-Log gehören nicht zu diesem Schritt. Schema, Fremdschlüssel, Constraints, Indizes und Migration seit HC-02.2 umgesetzt und automatisiert getestet (`backend/tests/integration/masterData.test.ts`); Zugriffsschicht seit HC-02.4 umgesetzt und automatisiert getestet (`backend/src/modules/masterData/`, `backend/tests/{unit,integration}/masterData/`). API/UI (HC-04) folgt separat. Bericht: `docs/fortschritt/HC-02.4.md`.
 
 ## Phase HC-03 — Authentifizierung und Sicherheit
 

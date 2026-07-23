@@ -13,7 +13,7 @@ import { addresses } from "./addresses";
  * Adresse angelegt werden. ON DELETE RESTRICT, damit eine referenzierte
  * Adresse nicht versehentlich verwaist gelöscht werden kann.
  */
-const FACILITY_TYPES = [
+export const FACILITY_TYPES = [
   "arztpraxis",
   "gemeinschaftspraxis",
   "medizinisches_versorgungszentrum",

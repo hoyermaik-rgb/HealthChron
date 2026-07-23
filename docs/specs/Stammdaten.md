@@ -323,15 +323,15 @@ Diese Spezifikation gilt als vollständig, wenn sie von der Nutzerin oder dem Nu
 
 ## Offene Fragen
 
-1. Soll `is_primary` (bei `doctor_specialties` und `doctor_facility_assignments`) per Datenbank-Constraint erzwungen werden, oder genügt Anwendungslogik? Technische Umsetzung erst in HC-02.2.
-2. Überschneidungsprüfung von Zuordnungszeiträumen bei `doctor_facility_assignments`: rein anwendungsseitig oder zusätzlich technisch abgesichert?
+1. ~~Soll `is_primary` ... per Datenbank-Constraint erzwungen werden, oder genügt Anwendungslogik?~~ **Beantwortet (HC-02.2/HC-02.4):** beides. Datenbank-Constraint (partielle Unique-Indizes, HC-02.2) als harte Absicherung, zusätzlich transaktionale Anwendungslogik in `DoctorSpecialtyRepository`/`DoctorFacilityRepository` (`assign`/`setPrimary`, HC-02.4), die die bisherige primäre Zuordnung vor dem Setzen der neuen zurücksetzt.
+2. ~~Überschneidungsprüfung von Zuordnungszeiträumen bei `doctor_facility_assignments`: rein anwendungsseitig oder zusätzlich technisch abgesichert?~~ **Beantwortet (HC-02.4):** bewusst **nicht** geprüft. Der HC-02.4-Auftrag stellt ausdrücklich klar, dass Überschneidungen nicht pauschal verhindert werden dürfen, da parallele Tätigkeiten an mehreren Einrichtungen zulässig sind. Lediglich exakt identische Zuordnungen (gleicher Arzt, gleiche Einrichtung, gleiches `valid_from`) werden abgelehnt.
 3. Mehrere Standorte derselben Einrichtung: eigener Datensatz je Standort (aktuelle Annahme) oder spätere 1:n-Adressstruktur?
 4. Mehrere/typisierte Kontaktdaten (Fax, Mobil, Durchwahl): erst bei tatsächlichem Bedarf über eine eigene `contact_methods`-Struktur nachrüsten?
 5. Soll `title` an `doctors` als Freitext (aktuelle Annahme) oder als strukturierte Auswahlliste geführt werden?
 6. Geocoding-Strategie und -Zeitpunkt für `latitude`/`longitude` an `addresses` — bewusst nicht Teil dieses Schritts.
-7. Historischer Adress-/Zuordnungs-Snapshot für künftige Arztbesuche (HC-05) — Notwendigkeit und konkrete Umsetzung offen, siehe Risiko „Verfälschung historischer Daten durch Stammdatenänderung" in `docs/RISIKEN.md`.
-8. Genügt einfache Kleinschreibung plus Trimmen zur Normalisierung von `specialties.normalized_name`, oder sind deutsche Umlaute/Sonderzeichen gesondert zu behandeln?
-9. Verhalten bei Archivierung eines Arztes mit weiterhin aktiver Zuordnung: blockieren oder nur warnen?
+7. Historischer Adress-/Zuordnungs-Snapshot für künftige Arztbesuche (HC-05) — Notwendigkeit und konkrete Umsetzung weiterhin offen, siehe Risiko „Verfälschung historischer Daten durch Stammdatenänderung" in `docs/RISIKEN.md`. **Spannung seit HC-02.4:** `FacilityRepository.replaceAddress` löscht eine nicht mehr referenzierte alte Adresse (expliziter HC-02.4-Auftrag), statt sie wie hier ursprünglich für einen möglichen historischen Snapshot aufzuheben. Da Arztbesuche noch nicht existieren, hat das aktuell keine praktische Auswirkung; ein künftiger Snapshot-Bedarf (HC-05) benötigt ohnehin einen eigenen Mechanismus und keine implizite Aufbewahrung verwaister Adresszeilen.
+8. ~~Genügt einfache Kleinschreibung plus Trimmen zur Normalisierung von `specialties.normalized_name` ...?~~ **Beantwortet (HC-02.4):** `normalizeSpecialtyName` (`backend/src/modules/masterData/domain/specialty.ts`) nutzt `toLocaleLowerCase("de-DE")` statt einfacher ASCII-Kleinschreibung, damit deutsche Umlaute korrekt normalisiert werden (siehe `docs/RISIKEN.md`, Risiko 20).
+9. Verhalten bei Archivierung eines Arztes mit weiterhin aktiver Zuordnung: blockieren oder nur warnen? **Weiterhin offen nach HC-02.4:** `DoctorRepository.archive` prüft dies bewusst nicht (Archivierung beendet keine bestehenden Zuordnungen); `DoctorFacilityRepository.assign` verhindert lediglich _neue_ Zuordnungen zu bereits archivierten Ärzten/Einrichtungen. Eine Warnung oder Blockade bei aktiven Bestandszuordnungen zum Zeitpunkt der Archivierung selbst ist nicht Teil des HC-02.4-Auftrags und bleibt für HC-04 offen.
 
 ## Nicht Bestandteil dieses Schritts
 
