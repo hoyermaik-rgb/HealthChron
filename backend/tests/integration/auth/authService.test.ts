@@ -1,8 +1,11 @@
 import { describe, it, expect, afterEach } from "vitest";
 import { createMigratedTestDatabase } from "../helpers/testDatabase";
 import { resetPassword, setupInitialUser } from "../../../src/modules/auth/authService";
+import { login } from "../../../src/modules/auth/loginService";
 import { UserRepository } from "../../../src/modules/auth/repositories/userRepository";
+import { SessionRepository } from "../../../src/modules/auth/repositories/sessionRepository";
 import { verifyPassword } from "../../../src/modules/auth/domain/passwordHash";
+import { hashSessionToken } from "../../../src/modules/auth/domain/sessionToken";
 import {
   InvalidStateError,
   NotFoundError,
@@ -125,5 +128,47 @@ describe("resetPassword", () => {
       .prepare("SELECT password_hash as passwordHash FROM users WHERE id = ?")
       .get(user.id) as { passwordHash: string };
     expect(await verifyPassword(row.passwordHash, VALID_PASSWORD)).toBe(true);
+  });
+
+  // HC-03.5-Ergänzung: Ein Passwort-Reset widerruft alle bestehenden
+  // Sitzungen des betroffenen Benutzers (siehe authService.ts,
+  // "Cookie-Rotation bei sicherheitsrelevanter Änderung").
+  it("revokes all existing sessions of the user on a successful password reset", async () => {
+    handle = createMigratedTestDatabase();
+    await setupInitialUser(handle.db, { username: "maik", password: VALID_PASSWORD });
+
+    const DURATIONS = { idleMinutes: 30, absoluteHours: 12 };
+    const RATE_LIMIT_CONFIG = {
+      userMaxFailures: 5,
+      userWindowMinutes: 15,
+      sourceMaxAttempts: 20,
+      sourceWindowMinutes: 15,
+    };
+    const { sessionToken } = await login(
+      handle.db,
+      { username: "maik", password: VALID_PASSWORD, sourceIp: "127.0.0.1" },
+      DURATIONS,
+      RATE_LIMIT_CONFIG,
+    );
+
+    const sessionRepository = new SessionRepository(handle.db);
+    expect(
+      sessionRepository.findValidByTokenHash(
+        hashSessionToken(sessionToken),
+        new Date().toISOString(),
+      ),
+    ).toBeDefined();
+
+    await resetPassword(handle.db, {
+      username: "maik",
+      password: "a completely different passphrase",
+    });
+
+    expect(
+      sessionRepository.findValidByTokenHash(
+        hashSessionToken(sessionToken),
+        new Date().toISOString(),
+      ),
+    ).toBeUndefined();
   });
 });

@@ -12,6 +12,21 @@ export interface AppConfig {
   logLevel: LogLevel;
   sessionIdleMinutes: number;
   sessionAbsoluteHours: number;
+  rateLimitUserMaxFailures: number;
+  rateLimitUserWindowMinutes: number;
+  rateLimitSourceMaxAttempts: number;
+  rateLimitSourceWindowMinutes: number;
+  /**
+   * Express' `trust proxy`-Einstellung (HC-03.5, docs/RISIKEN.md Risiko 34).
+   * `false` (Default): kein Reverse Proxy wird vertraut, `req.ip` ist die
+   * echte Socket-Adresse. `number`: Anzahl vertrauenswürdiger Hops.
+   * `string`: Express-Presets (`"loopback"`/`"linklocal"`/`"uniquelocal"`)
+   * oder eine kommagetrennte Liste konkreter Adressen/CIDR-Bereiche.
+   * Niemals `true` (siehe `loadConfig`, wird explizit abgelehnt) —
+   * pauschales Vertrauen aller Proxies würde beliebige `X-Forwarded-For`-
+   * Header angreifbar machen und das quellbasierte Rate Limiting aushebeln.
+   */
+  trustProxy: boolean | number | string;
 }
 
 export class ConfigValidationError extends Error {
@@ -77,6 +92,83 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     );
   }
 
+  // Rate-Limiting-Schwellwerte (HC-03.5, Auftrag Abschnitt 4.1). Konfigurierbar
+  // statt hartkodiert, gleiches Muster wie die Sitzungsdauern oben; Defaults
+  // entsprechen exakt den vorgegebenen Werten (5/15 Konto, 20/15 Quelle).
+  const rawRateLimitUserMaxFailures = env.HEALTHCHRON_RATE_LIMIT_USER_MAX_FAILURES?.trim() || "5";
+  const rateLimitUserMaxFailures = Number(rawRateLimitUserMaxFailures);
+  if (!Number.isInteger(rateLimitUserMaxFailures) || rateLimitUserMaxFailures < 1) {
+    problems.push(
+      `HEALTHCHRON_RATE_LIMIT_USER_MAX_FAILURES must be a positive integer, got "${rawRateLimitUserMaxFailures}"`,
+    );
+  }
+
+  const rawRateLimitUserWindowMinutes =
+    env.HEALTHCHRON_RATE_LIMIT_USER_WINDOW_MINUTES?.trim() || "15";
+  const rateLimitUserWindowMinutes = Number(rawRateLimitUserWindowMinutes);
+  if (!Number.isInteger(rateLimitUserWindowMinutes) || rateLimitUserWindowMinutes < 1) {
+    problems.push(
+      `HEALTHCHRON_RATE_LIMIT_USER_WINDOW_MINUTES must be a positive integer, got "${rawRateLimitUserWindowMinutes}"`,
+    );
+  }
+
+  const rawRateLimitSourceMaxAttempts =
+    env.HEALTHCHRON_RATE_LIMIT_SOURCE_MAX_ATTEMPTS?.trim() || "20";
+  const rateLimitSourceMaxAttempts = Number(rawRateLimitSourceMaxAttempts);
+  if (!Number.isInteger(rateLimitSourceMaxAttempts) || rateLimitSourceMaxAttempts < 1) {
+    problems.push(
+      `HEALTHCHRON_RATE_LIMIT_SOURCE_MAX_ATTEMPTS must be a positive integer, got "${rawRateLimitSourceMaxAttempts}"`,
+    );
+  }
+
+  const rawRateLimitSourceWindowMinutes =
+    env.HEALTHCHRON_RATE_LIMIT_SOURCE_WINDOW_MINUTES?.trim() || "15";
+  const rateLimitSourceWindowMinutes = Number(rawRateLimitSourceWindowMinutes);
+  if (!Number.isInteger(rateLimitSourceWindowMinutes) || rateLimitSourceWindowMinutes < 1) {
+    problems.push(
+      `HEALTHCHRON_RATE_LIMIT_SOURCE_WINDOW_MINUTES must be a positive integer, got "${rawRateLimitSourceWindowMinutes}"`,
+    );
+  }
+
+  // `trust proxy` (HC-03.5, Auftrag Abschnitt 4.2, docs/RISIKEN.md Risiko 34).
+  // Sicherheitskritisch: strikt validiert, niemals ein pauschales "vertraue
+  // allem" zulassen. Erlaubt: "false" (Default), eine positive Ganzzahl als
+  // Hop-Anzahl, ein Express-Preset-Name, oder eine kommagetrennte Liste
+  // konkreter IPv4-/IPv6-Adressen bzw. CIDR-Bereiche. "true" wird explizit
+  // abgelehnt (siehe AppConfig-Kommentar).
+  const TRUST_PROXY_PRESETS = ["loopback", "linklocal", "uniquelocal"] as const;
+  const IPV4_OR_CIDR = /^(\d{1,3}\.){3}\d{1,3}(\/\d{1,2})?$/;
+  const IPV6_OR_CIDR = /^[0-9a-fA-F:]+(\/\d{1,3})?$/;
+
+  const rawTrustProxy = env.HEALTHCHRON_TRUST_PROXY?.trim() || "false";
+  let trustProxy: boolean | number | string = false;
+  if (rawTrustProxy === "false") {
+    trustProxy = false;
+  } else if (rawTrustProxy === "true") {
+    problems.push(
+      'HEALTHCHRON_TRUST_PROXY must not be "true" (blanket proxy trust is not allowed) — ' +
+        'use a hop count, "loopback"/"linklocal"/"uniquelocal", or an explicit comma-separated address/CIDR list',
+    );
+  } else if (/^\d+$/.test(rawTrustProxy)) {
+    trustProxy = Number(rawTrustProxy);
+  } else if ((TRUST_PROXY_PRESETS as readonly string[]).includes(rawTrustProxy)) {
+    trustProxy = rawTrustProxy;
+  } else {
+    const entries = rawTrustProxy.split(",").map((entry) => entry.trim());
+    const allValid =
+      entries.length > 0 &&
+      entries.every((entry) => IPV4_OR_CIDR.test(entry) || IPV6_OR_CIDR.test(entry));
+    if (allValid) {
+      trustProxy = rawTrustProxy;
+    } else {
+      problems.push(
+        `HEALTHCHRON_TRUST_PROXY must be "false", a positive integer, one of ${TRUST_PROXY_PRESETS.join(
+          "/",
+        )}, or a comma-separated list of IP addresses/CIDR ranges, got "${rawTrustProxy}"`,
+      );
+    }
+  }
+
   if (problems.length > 0) {
     throw new ConfigValidationError(problems);
   }
@@ -89,5 +181,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     logLevel: rawLogLevel as LogLevel,
     sessionIdleMinutes,
     sessionAbsoluteHours,
+    rateLimitUserMaxFailures,
+    rateLimitUserWindowMinutes,
+    rateLimitSourceMaxAttempts,
+    rateLimitSourceWindowMinutes,
+    trustProxy,
   };
 }

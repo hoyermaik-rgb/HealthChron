@@ -3,6 +3,7 @@ import {
   SESSION_COOKIE_NAME,
   buildExpiredSessionCookie,
   buildSessionCookie,
+  getSessionCookieName,
   readSessionCookie,
 } from "../../../src/modules/auth/domain/cookies";
 
@@ -38,6 +39,18 @@ describe("buildSessionCookie", () => {
     expect(cookie.name).toBe(SESSION_COOKIE_NAME);
     expect(cookie.value).toBe("token-value");
   });
+
+  it("uses the unprefixed cookie name outside production", () => {
+    expect(buildSessionCookie("token-value", { nodeEnv: "test", maxAgeMs: 1000 }).name).toBe(
+      "healthchron_session",
+    );
+  });
+
+  it("uses the __Host- prefixed cookie name in production", () => {
+    expect(buildSessionCookie("token-value", { nodeEnv: "production", maxAgeMs: 1000 }).name).toBe(
+      "__Host-healthchron_session",
+    );
+  });
 });
 
 describe("buildExpiredSessionCookie", () => {
@@ -58,28 +71,53 @@ describe("buildExpiredSessionCookie", () => {
     expect(buildExpiredSessionCookie("production").options.secure).toBe(true);
     expect(buildExpiredSessionCookie("development").options.secure).toBe(false);
   });
+
+  it("uses the __Host- prefixed cookie name in production and the plain name otherwise", () => {
+    expect(buildExpiredSessionCookie("production").name).toBe("__Host-healthchron_session");
+    expect(buildExpiredSessionCookie("development").name).toBe("healthchron_session");
+  });
+});
+
+describe("getSessionCookieName", () => {
+  it("returns the unprefixed name outside production", () => {
+    expect(getSessionCookieName("development")).toBe("healthchron_session");
+    expect(getSessionCookieName("test")).toBe("healthchron_session");
+  });
+
+  it("returns the __Host- prefixed name in production", () => {
+    expect(getSessionCookieName("production")).toBe("__Host-healthchron_session");
+  });
 });
 
 describe("readSessionCookie", () => {
   it("finds the session cookie among several other cookies", () => {
-    expect(readSessionCookie("foo=bar; healthchron_session=abc123; other=x")).toBe("abc123");
+    expect(readSessionCookie("foo=bar; healthchron_session=abc123; other=x", "test")).toBe(
+      "abc123",
+    );
   });
 
   it("returns undefined for a missing header", () => {
-    expect(readSessionCookie(undefined)).toBeUndefined();
+    expect(readSessionCookie(undefined, "test")).toBeUndefined();
   });
 
   it("returns undefined when the cookie is not present", () => {
-    expect(readSessionCookie("foo=bar; other=x")).toBeUndefined();
+    expect(readSessionCookie("foo=bar; other=x", "test")).toBeUndefined();
   });
 
   it("handles a header with no '=' gracefully instead of throwing", () => {
-    expect(() => readSessionCookie("garbage")).not.toThrow();
-    expect(readSessionCookie("garbage")).toBeUndefined();
+    expect(() => readSessionCookie("garbage", "test")).not.toThrow();
+    expect(readSessionCookie("garbage", "test")).toBeUndefined();
   });
 
   it("round-trips a URL-encoded value", () => {
     const encoded = encodeURIComponent("abc def+ghi");
-    expect(readSessionCookie(`healthchron_session=${encoded}`)).toBe("abc def+ghi");
+    expect(readSessionCookie(`healthchron_session=${encoded}`, "test")).toBe("abc def+ghi");
+  });
+
+  it("looks for the __Host- prefixed name in production and ignores the unprefixed cookie", () => {
+    expect(readSessionCookie("healthchron_session=unprefixed-value", "production")).toBeUndefined();
+    expect(readSessionCookie("__Host-healthchron_session=prefixed-value", "production")).toBe(
+      "prefixed-value",
+    );
   });
 });

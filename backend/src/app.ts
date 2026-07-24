@@ -10,6 +10,7 @@ import { createVersionRouter } from "./api/version";
 import { createConfigRouter } from "./api/config";
 import { createAuthRouter } from "./api/auth";
 import { notFoundHandler, createErrorHandler } from "./middleware/errorHandler";
+import { createSecurityHeadersMiddleware } from "./middleware/securityHeadersMiddleware";
 
 export interface AppDependencies {
   config: AppConfig;
@@ -43,6 +44,17 @@ const FRONTEND_DIST = path.join(__dirname, "..", "..", "frontend", "dist");
 export function createApp(deps: AppDependencies): Express {
   const app = express();
   app.disable("x-powered-by");
+
+  // Trusted-Proxy-Konfiguration (HC-03.5, config/index.ts#trustProxy,
+  // docs/RISIKEN.md Risiko 34). Muss vor jeder Nutzung von `req.ip`
+  // gesetzt sein (Rate-Limiting-Quell-Fingerprint in api/auth.ts). Default
+  // `false` — kein Reverse Proxy wird vertraut, solange nicht explizit
+  // konfiguriert.
+  app.set("trust proxy", deps.config.trustProxy);
+
+  // Sicherheitsheader (HC-03.5) global vor allen Routern, damit kein
+  // Endpunkt versehentlich ausgelassen wird.
+  app.use(createSecurityHeadersMiddleware({ nodeEnv: deps.config.nodeEnv }));
 
   // Nur für die POST-Routen des Auth-Routers nötig (JSON-Bodies bei
   // Login) — die übrigen Router sind reine GET-Endpunkte ohne Body.

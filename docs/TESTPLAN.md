@@ -89,7 +89,7 @@ Grundlage: `docs/specs/Authentifizierung.md`, ADR-007. 93 neue automatisierte Te
 
 Der interaktive Passwort-Prompt (`promptSecret.ts`, Raw-Mode-Terminaleingabe) erfordert ein echtes TTY und wird manuell statt automatisiert geprüft (siehe `docs/fortschritt/HC-03.3.md`, „Tests").
 
-Login- und Session-Logik sowie zugehörige API-/Middleware-Tests sind seit HC-03.4 umgesetzt (siehe unten); CSRF-Prüfung und Rate Limiting folgen erst mit HC-03.5, hier weiterhin nur geplant.
+Login- und Session-Logik sowie zugehörige API-/Middleware-Tests sind seit HC-03.4 umgesetzt (siehe unten); CSRF-Prüfung, Rate Limiting und Sicherheitsheader sind seit HC-03.5 ebenfalls umgesetzt (siehe unten) — Phase HC-03 ist damit vollständig getestet.
 
 ## Tests: HC-03.4 — Login, Logout und Sitzungsprüfung
 
@@ -106,6 +106,17 @@ Grundlage: `docs/specs/Authentifizierung.md`, ADR-007. 86 neue automatisierte Te
 - **Ergänzt in bestehender Datei** (`backend/tests/integration/auth/userRepository.test.ts`, +7 Tests): `getCredentialsByUsernameNormalized`, `updatePasswordHash` (inklusive „`password_changed_at` bleibt beim Rehashing unverändert"), `recordSuccessfulLogin` (inklusive „`last_login_at` wird gesetzt").
 
 Drei vorbestehende Testdateien wurden an die HC-03.4-Ära-Grenze angepasst (keine Regression, siehe `docs/fortschritt/HC-03.4.md`, „Tests"): `backend/tests/integration/masterData/security.test.ts` (erwartete `backend/src/api`-Dateiliste um `auth.ts` ergänzt), `backend/tests/unit/config.test.ts` (neue Konfigurationsfelder + 6 neue Tests für `HEALTHCHRON_SESSION_IDLE_MINUTES`/`HEALTHCHRON_SESSION_ABSOLUTE_HOURS`), `backend/tests/integration/auth/security.test.ts` (Modulgrenzprüfung erlaubt jetzt `middleware/sessionCheckMiddleware.ts` und `api/auth.ts` als legitime Importeure von `modules/auth`-Repositories, weiterhin keine CSRF-Prüfung/Rate-Limiting-Logik im Code, Tokens ausschließlich als Hashes gespeichert, kein Passwort in Logs).
+
+## Tests: HC-03.5 — CSRF, Rate Limiting und Sicherheitsheader
+
+Grundlage: `docs/specs/Authentifizierung.md`, ADR-007. 96 neue/erweiterte automatisierte Tests (440 → 536 Backend-Tests gesamt, final durch den Chief Architect bestätigt):
+
+- **Unit** (`backend/tests/unit/auth/`, neue Dateien): `rateLimit.test.ts` (8, `isRateLimited`-Wahrheitstabelle für Konto-/Quell-Schwellwerte einzeln und kombiniert, `computeRetryAfterSeconds`), `csrfVerification.test.ts` (5, korrektes/falsches/leeres Token, zeitkonstanter Vergleich, unterschiedliche Längen), `originCheck.test.ts` (8, `Origin` vorhanden/abweichend, `Referer`-Fallback, beide fehlend, ungültige URLs), `inFlightAttempts.test.ts` (4, Reserve/Release/Get, unabhängige Schlüssel, kein negativer Zählerstand — Nacharbeit zu Risiko 39).
+- **Erweitert:** `cookies.test.ts` (`__Host-`-Präfix nur in Produktion, `getSessionCookieName`/`readSessionCookie` mit neuem `nodeEnv`-Parameter), `config.test.ts` (Rate-Limit-Schwellwerte, `HEALTHCHRON_TRUST_PROXY`-Validierung inkl. Ablehnung von `"true"`, Presets, Adress-/CIDR-Listen).
+- **Integration** (`backend/tests/integration/auth/`, neue Datei): `cleanupCli.test.ts` (5, spawnt die CLI als eigenständigen Prozess — löscht alte `login_attempts`/abgelaufene-widerrufene `sessions`, respektiert `HEALTHCHRON_CLEANUP_RETENTION_DAYS`, migriert selbst nicht, keine Geheimnisse in stdout/stderr).
+- **Erweitert:** `loginAttemptRepository.test.ts` (`countRecentFailures`/`countRecentAttempts`/`deleteOlderThan`), `sessionRepository.test.ts` (`getCsrfTokenHash`, `deleteRevokedOrExpiredBefore`), `loginService.test.ts` (Rate-Limiting greift bei Überschreitung beider Schwellwerte, rate-limitierter Versuch wird protokolliert, Rate-Limit-Prüfung läuft vor Argon2id, plus 2 neue Regressionstests gegen Risiko 39: je 8 echt gleichzeitige `login()`-Aufrufe per `Promise.all` gegen Konto- bzw. Quell-Schwellwert, deterministisch geprüft), `authApi.test.ts` (umfangreich erweitert: CSRF-Header-Pflicht für `logout`/`logout-all`, Origin-/Referer-Prüfung für `login`, 429 mit `Retry-After` und byte-identischem Body zu 401, Sicherheitsheader auf allen Antworten, `Cache-Control: no-store` auf `/api/auth/*`, `__Host-`-Cookie-Verhalten), `security.test.ts` (keine Klartext-CSRF-Verifikation-Bypässe, Modulgrenzprüfung erweitert), `authService.test.ts` (`resetPassword` widerruft alle Sitzungen des Benutzers).
+
+Details/exakte Testaufteilung siehe `docs/fortschritt/HC-03.5.md`.
 
 Details: `docs/fortschritt/HC-03.4.md`.
 

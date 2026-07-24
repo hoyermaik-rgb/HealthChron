@@ -4,6 +4,7 @@ import { validatePassword } from "./domain/passwordPolicy";
 import { normalizeUsername, validateUsername, type User } from "./domain/user";
 import { InvalidStateError, NotFoundError } from "./domain/errors";
 import { UserRepository } from "./repositories/userRepository";
+import { SessionRepository } from "./repositories/sessionRepository";
 
 export interface SetupInitialUserInput {
   username: string;
@@ -63,5 +64,16 @@ export async function resetPassword(db: AppDb, input: ResetPasswordInput): Promi
   }
 
   const passwordHash = await hashPassword(input.password);
-  return repository.resetPassword(usernameNormalized, passwordHash);
+  const user = await repository.resetPassword(usernameNormalized, passwordHash);
+
+  // HC-03.5-Ergänzung (Sicherheitsanalyse, "Cookie-Rotation bei
+  // sicherheitsrelevanter Änderung"): Ein Passwort-Reset widerruft alle
+  // bestehenden Sitzungen dieses Benutzers. Ohne das bliebe eine bereits
+  // laufende, ggf. kompromittierte Sitzung nach dem Reset weiterhin gültig
+  // — der Mechanismus dafür (`revokeAllForUser`) existiert bereits seit
+  // HC-03.4 ("Logout auf allen Geräten"), war bisher aber nicht an diesen
+  // Pfad angebunden.
+  new SessionRepository(db).revokeAllForUser(user.id);
+
+  return user;
 }

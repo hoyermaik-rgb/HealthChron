@@ -1,4 +1,4 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNull, isNotNull, lt, or } from "drizzle-orm";
 import type { AppDb } from "../../../database/connection";
 import { sessions, users } from "../../../database/schema";
 import { generateId } from "../../../services/id";
@@ -132,6 +132,54 @@ export class SessionRepository {
         .run();
     } catch (error) {
       throw mapDatabaseError(error, "SessionRepository.revokeAllForUser");
+    }
+  }
+
+  /**
+   * Liefert ausschließlich `csrf_token_hash` für eine Sitzung (HC-03.5).
+   * Bewusste, eng begrenzte Ausnahme vom Prinzip „kein Hash nach außen"
+   * (`Session` lässt beide Hash-Felder aus, siehe domain/session.ts) —
+   * analog zu `UserRepository.getCredentialsByUsernameNormalized` (HC-03.4).
+   * Ausschließlich für die CSRF-Prüfungs-Middleware gedacht; kein anderer
+   * Aufrufer soll versehentlich an den Hash gelangen, indem er nur eine
+   * `Session` erwartet.
+   */
+  getCsrfTokenHash(sessionId: string): string | undefined {
+    try {
+      const row = this.db
+        .select({ csrfTokenHash: sessions.csrfTokenHash })
+        .from(sessions)
+        .where(eq(sessions.id, sessionId))
+        .get();
+      return row?.csrfTokenHash;
+    } catch (error) {
+      throw mapDatabaseError(error, "SessionRepository.getCsrfTokenHash");
+    }
+  }
+
+  /**
+   * Löscht Sitzungen, die entweder widerrufen wurden oder deren absoluter
+   * Ablauf in der Vergangenheit liegt (HC-03.5, Bereinigungs-CLI, siehe
+   * docs/RISIKEN.md „Veraltete Sitzungen"). Der Aufrufer übergibt bereits
+   * `jetzt - Aufbewahrungsfrist` als `cutoffIso` für beide Bedingungen —
+   * eine Sitzung muss also seit mindestens der Aufbewahrungsfrist widerrufen
+   * bzw. abgelaufen sein, nicht lediglich irgendwann in der Vergangenheit.
+   * Liefert die Anzahl gelöschter Zeilen zurück.
+   */
+  deleteRevokedOrExpiredBefore(cutoffIso: string): number {
+    try {
+      const result = this.db
+        .delete(sessions)
+        .where(
+          or(
+            and(isNotNull(sessions.revokedAt), lt(sessions.revokedAt, cutoffIso)),
+            lt(sessions.absoluteExpiresAt, cutoffIso),
+          ),
+        )
+        .run();
+      return result.changes;
+    } catch (error) {
+      throw mapDatabaseError(error, "SessionRepository.deleteRevokedOrExpiredBefore");
     }
   }
 }

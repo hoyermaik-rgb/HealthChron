@@ -14,6 +14,13 @@ function testConfig(): AppConfig {
     host: "127.0.0.1",
     databasePath: ":memory:",
     logLevel: "error",
+    sessionIdleMinutes: 30,
+    sessionAbsoluteHours: 12,
+    rateLimitUserMaxFailures: 5,
+    rateLimitUserWindowMinutes: 15,
+    rateLimitSourceMaxAttempts: 20,
+    rateLimitSourceWindowMinutes: 15,
+    trustProxy: false,
   };
 }
 
@@ -34,6 +41,7 @@ describe("API integration", () => {
     const app = createApp({
       config: testConfig(),
       sqlite: handle.sqlite,
+      db: handle.db,
       logger: createLogger("error"),
     });
 
@@ -49,6 +57,7 @@ describe("API integration", () => {
     const app = createApp({
       config: testConfig(),
       sqlite: handle.sqlite,
+      db: handle.db,
       logger: createLogger("error"),
     });
 
@@ -64,6 +73,7 @@ describe("API integration", () => {
     const app = createApp({
       config: testConfig(),
       sqlite: handle.sqlite,
+      db: handle.db,
       logger: createLogger("error"),
     });
 
@@ -79,6 +89,7 @@ describe("API integration", () => {
     const app = createApp({
       config: testConfig(),
       sqlite: handle.sqlite,
+      db: handle.db,
       logger: createLogger("error"),
     });
 
@@ -97,6 +108,7 @@ describe("API integration", () => {
     const app = createApp({
       config: testConfig(),
       sqlite: handle.sqlite,
+      db: handle.db,
       logger: createLogger("error"),
     });
 

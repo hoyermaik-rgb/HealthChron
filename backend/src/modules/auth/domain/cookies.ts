@@ -8,7 +8,33 @@
  * Abhängigkeit ohne konkreten Bedarf) — diese Anwendung kennt genau einen
  * Cookie-Namen, ein minimales manuelles Parsen genügt vollständig.
  */
-export const SESSION_COOKIE_NAME = "healthchron_session";
+const SESSION_COOKIE_NAME_BASE = "healthchron_session";
+const SESSION_COOKIE_NAME_HOST_PREFIXED = "__Host-healthchron_session";
+
+/**
+ * Der `__Host-`-Präfix (HC-03.5) erzwingt browserseitig zusätzlich
+ * `Secure`, `Path=/` und das Fehlen eines `Domain`-Attributs — ein
+ * zusätzliches, vom Browser selbst durchgesetztes Sicherheitsnetz. Er wird
+ * bewusst NUR in Produktion verwendet (an denselben `nodeEnv`-Schalter
+ * gekoppelt wie das bestehende `secure`-Attribut unten): Browser verwerfen
+ * `__Host-`-Cookies stillschweigend, wenn `Secure` nicht gesetzt ist, und
+ * die lokale Entwicklung/Tests läuft bewusst ohne HTTPS. Diese Kopplung
+ * erfüllt die Vorgabe "nur wenn sauber mit Entwicklungs-, Test- und
+ * Produktionsbetrieb vereinbar" — in Dev/Test bleibt der Cookie-Name
+ * unverändert, keine Verhaltensänderung dort.
+ */
+export function getSessionCookieName(nodeEnv: string): string {
+  return nodeEnv === "production" ? SESSION_COOKIE_NAME_HOST_PREFIXED : SESSION_COOKIE_NAME_BASE;
+}
+
+/**
+ * Rückwärtskompatibler Export des Dev-/Test-Cookie-Namens (HC-03.4-Tests
+ * importieren diese Konstante direkt). Unverändert gültig, da Tests mit
+ * `nodeEnv !== "production"` laufen und dort weiterhin der unpräfixierte
+ * Name verwendet wird — neue, umgebungsabhängige Stellen sollten
+ * `getSessionCookieName(nodeEnv)` verwenden, nicht diese Konstante.
+ */
+export const SESSION_COOKIE_NAME = SESSION_COOKIE_NAME_BASE;
 
 type SessionCookieAttributes = {
   httpOnly: boolean;
@@ -37,7 +63,7 @@ export function buildSessionCookie(
   options: SessionCookieOptions,
 ): { name: string; value: string; options: SessionCookieAttributes } {
   return {
-    name: SESSION_COOKIE_NAME,
+    name: getSessionCookieName(options.nodeEnv),
     value: token,
     options: {
       httpOnly: true,
@@ -60,7 +86,7 @@ export function buildExpiredSessionCookie(nodeEnv: string): {
   options: SessionCookieAttributes;
 } {
   return {
-    name: SESSION_COOKIE_NAME,
+    name: getSessionCookieName(nodeEnv),
     value: "",
     options: {
       httpOnly: true,
@@ -74,15 +100,20 @@ export function buildExpiredSessionCookie(nodeEnv: string): {
 
 /**
  * Parst den rohen `Cookie`-Request-Header (`name1=value1; name2=value2`) und
- * liefert den Wert von `SESSION_COOKIE_NAME`, oder `undefined` falls
- * Header/Cookie fehlt oder der Header nicht sinnvoll auswertbar ist.
- * Bewusst defensiv: ein fehlerhafter Header führt nie zu einer Exception,
- * nur zu `undefined`.
+ * liefert den Wert des zu `nodeEnv` passenden Session-Cookie-Namens (siehe
+ * `getSessionCookieName`), oder `undefined` falls Header/Cookie fehlt oder
+ * der Header nicht sinnvoll auswertbar ist. Bewusst defensiv: ein
+ * fehlerhafter Header führt nie zu einer Exception, nur zu `undefined`.
  */
-export function readSessionCookie(cookieHeader: string | undefined): string | undefined {
+export function readSessionCookie(
+  cookieHeader: string | undefined,
+  nodeEnv: string,
+): string | undefined {
   if (!cookieHeader) {
     return undefined;
   }
+
+  const expectedName = getSessionCookieName(nodeEnv);
 
   for (const part of cookieHeader.split(";")) {
     const separatorIndex = part.indexOf("=");
@@ -91,7 +122,7 @@ export function readSessionCookie(cookieHeader: string | undefined): string | un
     }
 
     const name = part.slice(0, separatorIndex).trim();
-    if (name !== SESSION_COOKIE_NAME) {
+    if (name !== expectedName) {
       continue;
     }
 

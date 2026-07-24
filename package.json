@@ -30,7 +30,8 @@
     "db:migrate": "tsx backend/src/database/migrateCli.ts",
     "db:check": "tsx backend/src/database/checkCli.ts",
     "auth:setup": "tsx backend/src/modules/auth/cli/setupCli.ts",
-    "auth:reset-password": "tsx backend/src/modules/auth/cli/resetPasswordCli.ts"
+    "auth:reset-password": "tsx backend/src/modules/auth/cli/resetPasswordCli.ts",
+    "auth:cleanup": "tsx backend/src/modules/auth/cli/cleanupCli.ts"
   },
   "devDependencies": {
     "@eslint/js": "^9.0.0",

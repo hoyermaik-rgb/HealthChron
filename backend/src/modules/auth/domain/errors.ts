@@ -17,7 +17,9 @@ export type AuthErrorCode =
   | "conflict"
   | "invalid_state"
   | "database_failure"
-  | "invalid_credentials";
+  | "invalid_credentials"
+  | "csrf_validation"
+  | "rate_limited";
 
 export class AuthError extends Error {
   readonly code: AuthErrorCode;
@@ -76,6 +78,39 @@ export class InvalidCredentialsError extends AuthError {
   constructor(message: string) {
     super("invalid_credentials", message);
     this.name = "InvalidCredentialsError";
+  }
+}
+
+/**
+ * CSRF-Token fehlt im Request oder stimmt nicht mit dem für die Sitzung
+ * gespeicherten Hash überein (HC-03.5, domain/csrfVerification.ts). Beide
+ * Ursachen werfen denselben Fehler — der API-Layer unterscheidet "fehlt"
+ * nicht von "falsch" (siehe HC-03.5-Sicherheitsanalyse).
+ */
+export class CsrfValidationError extends AuthError {
+  constructor(message: string) {
+    super("csrf_validation", message);
+    this.name = "CsrfValidationError";
+  }
+}
+
+/**
+ * Login-Versuch wegen Rate Limiting abgelehnt (HC-03.5,
+ * domain/rateLimit.ts). Trägt bewusst denselben Default-Meldungstext wie
+ * `InvalidCredentialsError` ("Invalid username or password") — unbekannter
+ * Anmeldename, falsches Passwort, deaktiviertes Konto und aktive Begrenzung
+ * müssen für den Aufrufer identisch aussehen (siehe
+ * docs/specs/Authentifizierung.md, "Fachliche Anforderungen"). Nur der
+ * HTTP-Status und ein zusätzlicher `Retry-After`-Header unterscheiden sich,
+ * beides Sache des API-Layers, nicht dieser Fehlerklasse.
+ */
+export class RateLimitedError extends AuthError {
+  readonly retryAfterSeconds: number;
+
+  constructor(retryAfterSeconds: number, message: string = "Invalid username or password") {
+    super("rate_limited", message);
+    this.name = "RateLimitedError";
+    this.retryAfterSeconds = retryAfterSeconds;
   }
 }
 

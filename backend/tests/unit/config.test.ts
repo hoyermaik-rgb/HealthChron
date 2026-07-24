@@ -12,6 +12,11 @@ describe("loadConfig", () => {
       logLevel: "info",
       sessionIdleMinutes: 30,
       sessionAbsoluteHours: 12,
+      rateLimitUserMaxFailures: 5,
+      rateLimitUserWindowMinutes: 15,
+      rateLimitSourceMaxAttempts: 20,
+      rateLimitSourceWindowMinutes: 15,
+      trustProxy: false,
     });
   });
 
@@ -24,6 +29,11 @@ describe("loadConfig", () => {
       LOG_LEVEL: "debug",
       HEALTHCHRON_SESSION_IDLE_MINUTES: "15",
       HEALTHCHRON_SESSION_ABSOLUTE_HOURS: "24",
+      HEALTHCHRON_RATE_LIMIT_USER_MAX_FAILURES: "3",
+      HEALTHCHRON_RATE_LIMIT_USER_WINDOW_MINUTES: "10",
+      HEALTHCHRON_RATE_LIMIT_SOURCE_MAX_ATTEMPTS: "50",
+      HEALTHCHRON_RATE_LIMIT_SOURCE_WINDOW_MINUTES: "20",
+      HEALTHCHRON_TRUST_PROXY: "loopback",
     });
     expect(config).toEqual({
       nodeEnv: "production",
@@ -33,6 +43,11 @@ describe("loadConfig", () => {
       logLevel: "debug",
       sessionIdleMinutes: 15,
       sessionAbsoluteHours: 24,
+      rateLimitUserMaxFailures: 3,
+      rateLimitUserWindowMinutes: 10,
+      rateLimitSourceMaxAttempts: 50,
+      rateLimitSourceWindowMinutes: 20,
+      trustProxy: "loopback",
     });
   });
 
@@ -80,6 +95,70 @@ describe("loadConfig", () => {
 
   it("rejects a non-positive HEALTHCHRON_SESSION_ABSOLUTE_HOURS", () => {
     expect(() => loadConfig({ HEALTHCHRON_SESSION_ABSOLUTE_HOURS: "-1" })).toThrow(
+      ConfigValidationError,
+    );
+  });
+
+  it("applies the default rate-limit thresholds when unset", () => {
+    const config = loadConfig({});
+    expect(config.rateLimitUserMaxFailures).toBe(5);
+    expect(config.rateLimitUserWindowMinutes).toBe(15);
+    expect(config.rateLimitSourceMaxAttempts).toBe(20);
+    expect(config.rateLimitSourceWindowMinutes).toBe(15);
+  });
+
+  it.each([
+    "HEALTHCHRON_RATE_LIMIT_USER_MAX_FAILURES",
+    "HEALTHCHRON_RATE_LIMIT_USER_WINDOW_MINUTES",
+    "HEALTHCHRON_RATE_LIMIT_SOURCE_MAX_ATTEMPTS",
+    "HEALTHCHRON_RATE_LIMIT_SOURCE_WINDOW_MINUTES",
+  ])("rejects a non-numeric %s", (key) => {
+    expect(() => loadConfig({ [key]: "not-a-number" })).toThrow(ConfigValidationError);
+  });
+
+  it.each([
+    "HEALTHCHRON_RATE_LIMIT_USER_MAX_FAILURES",
+    "HEALTHCHRON_RATE_LIMIT_USER_WINDOW_MINUTES",
+    "HEALTHCHRON_RATE_LIMIT_SOURCE_MAX_ATTEMPTS",
+    "HEALTHCHRON_RATE_LIMIT_SOURCE_WINDOW_MINUTES",
+  ])("rejects a non-positive %s", (key) => {
+    expect(() => loadConfig({ [key]: "0" })).toThrow(ConfigValidationError);
+  });
+
+  it("applies trustProxy=false by default", () => {
+    expect(loadConfig({}).trustProxy).toBe(false);
+  });
+
+  it('accepts an explicit "false" for HEALTHCHRON_TRUST_PROXY', () => {
+    expect(loadConfig({ HEALTHCHRON_TRUST_PROXY: "false" }).trustProxy).toBe(false);
+  });
+
+  it('rejects "true" for HEALTHCHRON_TRUST_PROXY (blanket proxy trust is not allowed)', () => {
+    expect(() => loadConfig({ HEALTHCHRON_TRUST_PROXY: "true" })).toThrow(ConfigValidationError);
+  });
+
+  it("accepts a positive integer hop count for HEALTHCHRON_TRUST_PROXY", () => {
+    expect(loadConfig({ HEALTHCHRON_TRUST_PROXY: "2" }).trustProxy).toBe(2);
+  });
+
+  it.each(["loopback", "linklocal", "uniquelocal"])(
+    "accepts the Express preset %s for HEALTHCHRON_TRUST_PROXY",
+    (preset) => {
+      expect(loadConfig({ HEALTHCHRON_TRUST_PROXY: preset }).trustProxy).toBe(preset);
+    },
+  );
+
+  it("accepts a comma-separated list of IPv4 addresses/CIDR ranges for HEALTHCHRON_TRUST_PROXY", () => {
+    const value = "10.0.0.1,192.168.1.0/24";
+    expect(loadConfig({ HEALTHCHRON_TRUST_PROXY: value }).trustProxy).toBe(value);
+  });
+
+  it("accepts an IPv6 address for HEALTHCHRON_TRUST_PROXY", () => {
+    expect(loadConfig({ HEALTHCHRON_TRUST_PROXY: "::1" }).trustProxy).toBe("::1");
+  });
+
+  it("rejects an unrecognized string for HEALTHCHRON_TRUST_PROXY", () => {
+    expect(() => loadConfig({ HEALTHCHRON_TRUST_PROXY: "not-an-address-or-preset" })).toThrow(
       ConfigValidationError,
     );
   });

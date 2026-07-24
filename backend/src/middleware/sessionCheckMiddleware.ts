@@ -39,7 +39,7 @@ export function createSessionCheckMiddleware(deps: SessionCheckDependencies): Re
   const sessionRepository = new SessionRepository(deps.db);
 
   return function sessionCheckMiddleware(req: Request, res: Response, next: NextFunction): void {
-    const token = readSessionCookie(req.headers.cookie);
+    const token = readSessionCookie(req.headers.cookie, deps.config.nodeEnv);
     const now = nowIso();
     const lookup = token
       ? sessionRepository.findValidByTokenHash(hashSessionToken(token), now)

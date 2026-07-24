@@ -9,6 +9,8 @@ const BACKEND_SRC = path.join(__dirname, "..", "..", "..", "src");
 const FRONTEND_SRC = path.join(__dirname, "..", "..", "..", "..", "frontend", "src");
 const APP_TS = path.join(BACKEND_SRC, "app.ts");
 const SESSION_CHECK_MIDDLEWARE = path.join(BACKEND_SRC, "middleware", "sessionCheckMiddleware.ts");
+const CSRF_CHECK_MIDDLEWARE = path.join(BACKEND_SRC, "middleware", "csrfCheckMiddleware.ts");
+const ORIGIN_CHECK_MIDDLEWARE = path.join(BACKEND_SRC, "middleware", "originCheckMiddleware.ts");
 const AUTH_ROUTER = path.join(BACKEND_SRC, "api", "auth.ts");
 const LOGIN_ATTEMPT_REPOSITORY = path.join(
   BACKEND_SRC,
@@ -19,15 +21,17 @@ const LOGIN_ATTEMPT_REPOSITORY = path.join(
 );
 
 /**
- * Sicherheits- und Architekturtests für HC-03.4, Nachfolger der
- * ursprünglichen HC-03.3-Version dieser Datei. HC-03.3 zog die Grenze "keine
- * Login-API, keine Middleware, keine Session-Cookies, kein CSRF-Code" — HC-03.4
- * überschreitet diese Grenze absichtlich und korrekt (das war der Auftrag).
- * Diese Datei prüft daher nicht mehr die HC-03.3-Grenze, sondern die für
- * HC-03.4 tatsächlich noch gültige Abgrenzung: kein CSRF-*Verifikations*-Code,
- * keine Rate-Limit-/Sperrlogik, Session-/CSRF-Tokens ausschließlich als Hash
- * gespeichert, kein Klartext-Passwort in Logs, und weiterhin gekapselter
- * Datenbankzugriff (jetzt mit zwei bewusst zugelassenen Ausnahmen).
+ * Sicherheits- und Architekturtests, seit HC-03.5 um CSRF-/Rate-Limit-/
+ * Header-Grenzen erweitert (Nachfolger der HC-03.3-/HC-03.4-Versionen dieser
+ * Datei). HC-03.3 zog die Grenze "keine Login-API, keine Middleware, keine
+ * Session-Cookies, kein CSRF-Code"; HC-03.4 überschritt diese Grenze
+ * absichtlich (Login/Logout/Session); HC-03.5 überschreitet nun ihrerseits
+ * die HC-03.4-Grenze "kein CSRF-*Verifikations*-Code, keine Rate-Limit-
+ * Lesezugriffe" — ebenfalls absichtlich, das war der jeweilige Auftrag.
+ * Diese Datei prüft weiterhin: Session-/CSRF-Tokens ausschließlich als Hash
+ * gespeichert, kein Klartext-Passwort in Logs, gekapselter Datenbankzugriff
+ * (mit den bewusst zugelassenen Ausnahmen), sowie die für HC-03.5 tatsächlich
+ * noch gültige Abgrenzung: kein dauerhaftes Sperren einzelner Konten/Quellen.
  *
  * Die Prüfung "keine neuen Dateien unter backend/src/api" ist bewusst NICHT
  * hier dupliziert: `tests/integration/masterData/security.test.ts` deckt
@@ -56,17 +60,25 @@ describe("HC-03.4 security and architecture", () => {
     );
   });
 
-  it("does not add any middleware files under backend/src/middleware beyond the expected two", () => {
+  it("does not add any middleware files under backend/src/middleware beyond the expected five", () => {
     const middlewareDir = path.join(BACKEND_SRC, "middleware");
     const files = fs.readdirSync(middlewareDir);
-    expect(files.sort()).toEqual(["errorHandler.ts", "sessionCheckMiddleware.ts"]);
+    expect(files.sort()).toEqual([
+      "csrfCheckMiddleware.ts",
+      "errorHandler.ts",
+      "originCheckMiddleware.ts",
+      "securityHeadersMiddleware.ts",
+      "sessionCheckMiddleware.ts",
+    ]);
   });
 
-  it("keeps all auth Drizzle access inside modules/auth, except the two designated call sites", () => {
+  it("keeps all auth Drizzle access inside modules/auth, except the four designated call sites", () => {
     const outsideFiles = collectTsFiles(BACKEND_SRC).filter(
       (file) =>
         !file.includes(`${path.sep}modules${path.sep}auth${path.sep}`) &&
         file !== SESSION_CHECK_MIDDLEWARE &&
+        file !== CSRF_CHECK_MIDDLEWARE &&
+        file !== ORIGIN_CHECK_MIDDLEWARE &&
         file !== AUTH_ROUTER,
     );
 
@@ -104,8 +116,17 @@ describe("HC-03.4 security and architecture", () => {
   });
 
   // --- HC-03.5-Scope-Grenzen: was absichtlich noch NICHT existiert ---
+  //
+  // Die ursprüngliche HC-03.4-Version dieser Datei prüfte hier die Abwesenheit
+  // von CSRF-Verifikation und von Rate-Limit-Lesezugriffen — beides ist seit
+  // HC-03.5 absichtlich und korrekt implementiert (das war der Auftrag), die
+  // beiden Tests unten prüfen daher die für HC-03.5 tatsächlich noch gültige
+  // Grenze: kein dauerhaftes Konto-/IP-Sperren (nur zeitfenstergebundenes
+  // Rate Limiting, siehe domain/rateLimit.ts), und das exakte, weiterhin
+  // reine Lese-/Anhänge-/Aufräum-Interface von LoginAttemptRepository ohne
+  // eine Möglichkeit, einzelne Zeilen zu verändern.
 
-  it("does not implement CSRF verification yet (HC-03.5 scope guard)", () => {
+  it("does not implement permanent account or source lockout — only time-windowed rate limiting (HC-03.5 scope guard)", () => {
     const authFiles = collectTsFiles(path.join(BACKEND_SRC, "modules", "auth")).filter(
       (file) => !file.endsWith(".test.ts"),
     );
@@ -113,21 +134,22 @@ describe("HC-03.4 security and architecture", () => {
 
     for (const file of [...authFiles, ...middlewareFiles]) {
       const source = fs.readFileSync(file, "utf-8");
-      // Bewusst ein Aufruf-/Definitionsmuster (Funktionsname gefolgt von
-      // "("), nicht nur der bloße Name: `domain/csrfToken.ts` erwähnt
-      // "verifyCsrfToken" absichtlich in einem Kommentar, um genau diese
-      // Abwesenheit zu dokumentieren — ein reiner Namens-Grep würde also am
-      // eigenen dokumentierenden Kommentar scheitern.
-      expect(source, `unexpected CSRF verification in ${file}`).not.toMatch(
-        /verifyCsrfToken\s*\(|checkCsrfToken\s*\(/,
+      expect(source, `unexpected permanent lockout/ban logic in ${file}`).not.toMatch(
+        /\blockout\b|\bblacklist\b|\bbanned\b|\bban_until\b/i,
       );
     }
   });
 
-  it("LoginAttemptRepository exposes only a write path, no rate-limit query method yet", () => {
+  it("LoginAttemptRepository exposes exactly the HC-03.5 read/write/cleanup methods, no update of individual rows", () => {
     const source = fs.readFileSync(LOGIN_ATTEMPT_REPOSITORY, "utf-8");
     const methodNames = [...source.matchAll(/^ {2}(\w+)\(/gm)].map((match) => match[1]);
-    expect(methodNames).toEqual(["constructor", "record"]);
+    expect(methodNames).toEqual([
+      "constructor",
+      "record",
+      "countRecentFailures",
+      "countRecentAttempts",
+      "deleteOlderThan",
+    ]);
   });
 
   it("never logs the plaintext password anywhere in the login path", () => {
@@ -154,6 +176,7 @@ describe("HC-03.4 security and architecture", () => {
       handle.db,
       { username: "maik", password, sourceIp: "127.0.0.1" },
       { idleMinutes: 30, absoluteHours: 12 },
+      { userMaxFailures: 5, userWindowMinutes: 15, sourceMaxAttempts: 20, sourceWindowMinutes: 15 },
     );
 
     const row = handle.sqlite

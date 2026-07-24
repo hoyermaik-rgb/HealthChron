@@ -12,7 +12,8 @@
     "db:migrate": "tsx src/database/migrateCli.ts",
     "db:check": "tsx src/database/checkCli.ts",
     "auth:setup": "tsx src/modules/auth/cli/setupCli.ts",
-    "auth:reset-password": "tsx src/modules/auth/cli/resetPasswordCli.ts"
+    "auth:reset-password": "tsx src/modules/auth/cli/resetPasswordCli.ts",
+    "auth:cleanup": "tsx src/modules/auth/cli/cleanupCli.ts"
   },
   "dependencies": {
     "@healthchron/shared": "0.1.0",

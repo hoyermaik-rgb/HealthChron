@@ -180,4 +180,81 @@ describe("SessionRepository", () => {
     expect(repo().findValidByTokenHash("a2", nowIso())).toBeUndefined();
     expect(repo().findValidByTokenHash("b1", nowIso())).toBeDefined();
   });
+
+  describe("getCsrfTokenHash", () => {
+    it("returns the stored csrfTokenHash for an existing session", () => {
+      handle = createMigratedTestDatabase();
+      const userId = insertUser("maik");
+      const created = createValidSession(userId, "hash-csrf");
+
+      expect(repo().getCsrfTokenHash(created.id)).toBe("csrf-hash-csrf");
+    });
+
+    it("returns undefined for a non-existent session id", () => {
+      handle = createMigratedTestDatabase();
+      expect(repo().getCsrfTokenHash("non-existent-id")).toBeUndefined();
+    });
+  });
+
+  describe("deleteRevokedOrExpiredBefore", () => {
+    it("deletes a session revoked before the cutoff and returns the deleted count", () => {
+      handle = createMigratedTestDatabase();
+      const userId = insertUser("maik");
+      const created = createValidSession(userId, "hash-old-revoked");
+      // created_at auf denselben lange zurückliegenden Zeitpunkt setzen wie
+      // revoked_at, damit die CHECK-Constraint `sessions_revoked_not_before_created`
+      // (revoked_at >= created_at) erfüllt bleibt.
+      const longAgoCreated = isoPlusMinutes(nowIso(), -180);
+      const longAgoRevoked = isoPlusMinutes(nowIso(), -120);
+      handle.sqlite
+        .prepare(
+          "UPDATE sessions SET created_at = ?, last_seen_at = ?, revoked_at = ? WHERE id = ?",
+        )
+        .run(longAgoCreated, longAgoCreated, longAgoRevoked, created.id);
+
+      const cutoffIso = isoPlusMinutes(nowIso(), -60);
+      expect(repo().deleteRevokedOrExpiredBefore(cutoffIso)).toBe(1);
+      const remaining = handle.sqlite.prepare("SELECT count(*) as count FROM sessions").get() as {
+        count: number;
+      };
+      expect(remaining.count).toBe(0);
+    });
+
+    it("deletes a session whose absolute expiry is before the cutoff, even if never revoked", () => {
+      handle = createMigratedTestDatabase();
+      const userId = insertUser("maik");
+      const created = createValidSession(userId, "hash-long-expired");
+      // created_at ebenfalls weit zurückversetzen, damit idle/absolute-Ablauf
+      // weiterhin echt NACH created_at liegt (CHECK-Constraints).
+      const longAgoCreated = isoPlusMinutes(nowIso(), -180);
+      const longAgoExpiry = isoPlusMinutes(nowIso(), -120);
+      handle.sqlite
+        .prepare(
+          "UPDATE sessions SET created_at = ?, last_seen_at = ?, idle_expires_at = ?, absolute_expires_at = ? WHERE id = ?",
+        )
+        .run(longAgoCreated, longAgoCreated, longAgoExpiry, longAgoExpiry, created.id);
+
+      const cutoffIso = isoPlusMinutes(nowIso(), -60);
+      expect(repo().deleteRevokedOrExpiredBefore(cutoffIso)).toBe(1);
+    });
+
+    it("does not delete an active, non-expired, non-revoked session", () => {
+      handle = createMigratedTestDatabase();
+      const userId = insertUser("maik");
+      createValidSession(userId, "hash-active");
+
+      const cutoffIso = isoPlusMinutes(nowIso(), -60);
+      expect(repo().deleteRevokedOrExpiredBefore(cutoffIso)).toBe(0);
+    });
+
+    it("does not delete a session revoked more recently than the cutoff", () => {
+      handle = createMigratedTestDatabase();
+      const userId = insertUser("maik");
+      const created = createValidSession(userId, "hash-recently-revoked");
+      repo().revoke(created.id);
+
+      const cutoffIso = isoPlusMinutes(nowIso(), -60);
+      expect(repo().deleteRevokedOrExpiredBefore(cutoffIso)).toBe(0);
+    });
+  });
 });

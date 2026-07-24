@@ -217,7 +217,7 @@ Diese vier Risiken betreffen die spätere Implementierung (ab HC-02.2). Grundlag
 - Zeitindizes (`login_attempts_attempted_at_idx`, kombinierter Index auf Fingerprint+Zeitpunkt) seit HC-03.2 vorhanden, damit eine spätere Bereinigung effizient nach Zeitraum filtern kann.
 - Konkrete Aufbewahrungsdauer und Bereinigungsjob folgen erst in HC-03.5.
 
-**Status:** offen, wie in `docs/specs/Authentifizierung.md` dokumentiert. Kein Bereinigungsjob in HC-03.2 implementiert.
+**Status:** seit HC-03.5 adressiert — `npm run auth:cleanup` (`backend/src/modules/auth/cli/cleanupCli.ts`) löscht `login_attempts` älter als `HEALTHCHRON_CLEANUP_RETENTION_DAYS` (Default 30 Tage). Kein eingebauter Scheduler, der Betreiber muss den periodischen Aufruf selbst einrichten (siehe Risiko 36) — das Werkzeug selbst ist vollständig implementiert und automatisiert getestet.
 
 ### 26. Externe Identitätszuordnung (`external_identity_id`)
 
@@ -240,7 +240,7 @@ Diese vier Risiken betreffen die spätere Implementierung (ab HC-02.2). Grundlag
 - Indizes auf `idle_expires_at`, `absolute_expires_at` und `revoked_at` seit HC-03.2 vorhanden, damit eine spätere Bereinigung effizient filtern kann.
 - Physische Löschung erst nach einer noch zu definierenden Aufbewahrungsregel (HC-03.5), nicht in HC-03.2.
 
-**Status:** offen, wie in `docs/specs/Authentifizierung.md` dokumentiert.
+**Status:** seit HC-03.5 adressiert — dieselbe Bereinigungs-CLI wie bei Risiko 25 löscht zusätzlich widerrufene/abgelaufene `sessions`, die seit mindestens der Aufbewahrungsfrist widerrufen bzw. abgelaufen sind (`SessionRepository.deleteRevokedOrExpiredBefore`). Wie bei Risiko 25 bleibt die Einrichtung des periodischen Aufrufs Betreiberaufgabe (Risiko 36).
 
 ## Ergänzte Risiken nach HC-03.3 (Setup- und Passwortverwaltung)
 
@@ -290,7 +290,7 @@ Diese vier Risiken betreffen die spätere Implementierung (ab HC-02.2). Grundlag
 - Fingerprints statt Klartext-Anmeldename/-IP-Adresse, konsistent mit der bereits in Risiko 25 dokumentierten Datensparsamkeit.
 - Die eigentliche Rate-Limiting-_Policy_ (Schwellwerte, Sperrdauer, konkrete Fingerprint-Härtung) ist ausdrücklich HC-03.5-Scope, nicht Teil von HC-03.4.
 
-**Status:** offen, akzeptierter Stopgap bis HC-03.5. Siehe auch Risiko 25 (unbegrenztes Wachstum von `login_attempts`), das durch die jetzt tatsächlich stattfindende Protokollierung erstmals wirksam wird.
+**Status:** seit HC-03.5 adressiert — konkrete Rate-Limiting-Policy implementiert (`backend/src/modules/auth/domain/rateLimit.ts`): max. 5 fehlgeschlagene Versuche/15 Min. je Konto (nur Fehlschläge), max. 20 Versuche/15 Min. je Quelle (alle Versuche, bewusst asymmetrisch, siehe `docs/fortschritt/HC-03.5.md`). Kein dauerhaftes Lockout, rein zeitbasiert. Siehe auch Risiko 25 (unbegrenztes Wachstum von `login_attempts`), seit HC-03.5 ebenfalls adressiert.
 
 ### 32. CSRF-Token erzeugt, aber noch nicht geprüft
 
@@ -303,7 +303,7 @@ Diese vier Risiken betreffen die spätere Implementierung (ab HC-02.2). Grundlag
 - Token-Erzeugung und -Speicherung bereits jetzt korrekt implementiert und automatisiert getestet, damit HC-03.5 direkt auf einer funktionierenden Grundlage aufbauen kann.
 - Keine `verifyCsrfToken`-Funktion vor HC-03.5 hinzufügen, um keinen unvollständigen/ungetesteten Prüfpfad im Code zu haben.
 
-**Status:** offen, geplante Vorwärtsabhängigkeit für HC-03.5.
+**Status:** seit HC-03.5 adressiert — `csrfCheckMiddleware`/`domain/csrfVerification.ts` prüfen das `X-CSRF-Token`, zeitkonstant per `crypto.timingSafeEqual`, für `logout`/`logout-all`. Login-CSRF (Schutz des Login-Endpunkts selbst, der noch kein Sitzungstoken hat) zusätzlich über `originCheckMiddleware` (Origin-/Referer-Host-Abgleich).
 
 ### 33. Gleitendes Idle-Fenster erzeugt einen Datenbank-Schreibzugriff pro authentifizierter Anfrage
 
@@ -326,4 +326,62 @@ Diese vier Risiken betreffen die spätere Implementierung (ab HC-02.2). Grundlag
 - Für die reine, in HC-03.4 implementierte Protokollierung (kein Rate Limiting basiert bereits darauf) noch ohne funktionale Auswirkung.
 - Vor HC-03.5 (Rate-Limiting-Policy auf Basis der Fingerprints) zu klären: `trust proxy` explizit konfigurieren, falls HealthChron produktiv hinter einem Reverse Proxy betrieben wird, sonst wäre die IP-basierte Fingerprint-Komponente für alle Anfragen identisch und damit wirkungslos.
 
-**Status:** offen, akzeptiertes Restrisiko für HC-03.4 selbst; muss vor der Rate-Limiting-Implementierung in HC-03.5 bewertet und ggf. behoben werden.
+**Status:** seit HC-03.5 adressiert — `HEALTHCHRON_TRUST_PROXY` (`config/index.ts`) steuert Express' `trust proxy` strikt validiert (Default `false`, `"true"` explizit abgelehnt). Fingerprint (Rate Limiting) und `req.ip` nutzen dieselbe, zentral ermittelte Quelle. Korrekte Konfiguration im tatsächlichen Deployment (falls hinter einem Reverse Proxy betrieben) bleibt Betreiberaufgabe (siehe Risiko 37).
+
+## Ergänzte Risiken nach HC-03.5 (CSRF, Rate Limiting und Sicherheitsheader)
+
+### 35. Fehlender zusammengesetzter Index für `countRecentAttempts`
+
+**Risiko:** `LoginAttemptRepository.countRecentAttempts` filtert nach `source_fingerprint` und `attempted_at`, die Tabelle hat dafür aber nur Einzelspalten-Indizes, keinen zusammengesetzten `(source_fingerprint, attempted_at)`-Index. Bei sehr vielen Zeilen könnte die Abfrage langsamer als nötig werden.
+
+**Maßnahmen:**
+
+- Bewusste Chief-Architect-Entscheidung, keine Migration dafür anzulegen: Einzelnutzerbetrieb (ADR-004) und die neue Bereinigungs-CLI (`auth:cleanup`, Risiken 25/27) begrenzen die Tabellengröße strukturell.
+- Ein zusammengesetzter Index bliebe eine Optimierung ohne aktuellen Bedarfsnachweis („keine Migration aus Bequemlichkeit", vgl. bereits bestehende Projektkonvention).
+
+**Status:** akzeptierte Performance-Entscheidung, keine offene Lücke. Neubewertung bei konkret beobachteter Verlangsamung oder bei einer künftigen Mehrbenutzererweiterung.
+
+### 36. Bereinigung erfordert vom Betreiber selbst eingerichteten Cron-Job
+
+**Risiko:** `npm run auth:cleanup` (siehe Risiken 25/27) löscht alte `login_attempts`/`sessions` nur bei tatsächlichem Aufruf. Ohne einen vom Betreiber eingerichteten periodischen Aufruf (z. B. System-Cron) wachsen beide Tabellen weiterhin unbegrenzt — die Risiken 25/27 gelten dann nur auf dem Papier als geschlossen.
+
+**Maßnahmen:**
+
+- Bewusst kein eingebauter Scheduler (ADR-006, keine neue Abhängigkeit wie `node-cron` ohne konkreten Bedarf) — der Befehl selbst ist vollständig implementiert und getestet.
+- Dokumentiert in `docs/fortschritt/HC-03.5.md`, damit die Betreiber-Verantwortung nicht implizit bleibt.
+
+**Status:** akzeptiertes Restrisiko, abhängig vom tatsächlichen Betrieb. Neubewertung, falls HealthChron einen eigenen Hintergrunddienst/Scheduler für andere Zwecke erhält (dann könnte die Bereinigung dort mit aufgenommen werden).
+
+### 37. `HEALTHCHRON_TRUST_PROXY`-Fehlkonfiguration durch den Betreiber
+
+**Risiko:** Obwohl `loadConfig` ein pauschales `"true"` ablehnt (siehe Risiko 34), kann der Betreiber `HEALTHCHRON_TRUST_PROXY` dennoch zu großzügig setzen (z. B. eine zu weite CIDR-Liste oder eine zu hohe Hop-Anzahl für die tatsächliche Infrastruktur) und dadurch `X-Forwarded-For`-Fälschung durch einen Client ermöglichen, der das quellbasierte Rate Limiting untergräbt.
+
+**Maßnahmen:**
+
+- Strikte Validierung der Eingabeform verhindert zumindest offensichtliche Fehleingaben (`ConfigValidationError` bei ungültigem Format).
+- Sicherer Default (`false`) — ohne explizite Konfiguration besteht dieses Risiko nicht.
+
+**Status:** akzeptiertes Restrisiko, liegt in der Verantwortung der konkreten Deployment-Konfiguration, nicht im Code selbst behebbar.
+
+### 38. Kein Weg, ein CSRF-Token ohne erneuten Login erneut zu erhalten
+
+**Risiko:** `GET /api/auth/session` liefert nur `{user}`, kein CSRF-Token. Ein Client mit noch gültiger Sitzung (z. B. nach einem Seiten-Reload) hat damit keinen Weg, an ein aktuelles CSRF-Token zu gelangen, ohne sich erneut anzumelden.
+
+**Maßnahmen:**
+
+- Bewusst nicht in HC-03.5 gelöst: Es existiert noch keine Frontend-Auth-Oberfläche (`frontend/src/` hat keinerlei Login-UI), die konkrete Persistenzstrategie für das CSRF-Token auf Client-Seite hängt von einer noch nicht getroffenen Frontend-Architekturentscheidung ab.
+- Verschoben auf den Roadmap-Schritt, der die Frontend-Auth-Oberfläche baut.
+
+**Status:** offen, bewusste Scope-Grenze, kein HC-03.5-Mangel.
+
+### 39. Race Condition zwischen Rate-Limit-Zählung und Protokollierung bei parallelen Login-Versuchen
+
+**Risiko:** `login()` liest `countRecentFailures`/`countRecentAttempts` synchron, prüft die Schwellenwerte und schreibt den `login_attempts`-Eintrag erst nach dem asynchronen `verifyPassword`-Aufruf (Argon2id). Mehrere gleichzeitig eintreffende Login-Anfragen können dadurch alle denselben (noch nicht aktualisierten) Zählerstand lesen, bevor eine von ihnen ihren Eintrag schreibt.
+
+**Ursprüngliche Einschätzung (Gegenprüfung 1) war zu milde:** Als „eng begrenzt" dokumentiert. Eine erneute, genauere Prüfung ergab: Die Überschreitung ist nicht auf 1–2 zusätzliche Versuche begrenzt, sondern entspricht der Anzahl an Requests, die der Node-Prozess (Einzelthread, synchrone `better-sqlite3`-Zähler-Reads im Mikrosekundenbereich) innerhalb der Dauer einer einzelnen Argon2id-Prüfung (zweistellige bis niedrige dreistellige Millisekunden je nach Hardware) noch annehmen und einlesen kann, bevor der erste zugehörige Schreibzugriff aus demselben Anfrageschub landet — realistisch eine zweistellige bis niedrige dreistellige Anzahl pro gezieltem, hochparallelem Anfrageschub, nicht nur 1–2.
+
+**Fix (HC-03.5-Nacharbeit):** Ein In-Prozess-Reservierungszähler (`backend/src/modules/auth/domain/inFlightAttempts.ts`) schließt die Lücke für den Einzelinstanz-Betrieb vollständig: `login()` reserviert synchron vor dem `await verifyPassword(...)` einen Platz je Konto- und Quell-Fingerprint (`inFlightUserFailures`/`inFlightSourceAttempts`, addiert zum DB-Zählerstand bei der Schwellenwertprüfung) und gibt die Reservierung unmittelbar vor dem DB-Write wieder frei — ohne dazwischenliegenden `await`, also ohne erneutes Zeitfenster. Da JavaScript in Node.js einen einzelnen Thread für synchronen Code verwendet, ist diese Reservierung für alle innerhalb desselben Prozesses gleichzeitig eintreffenden Anfragen atomar. Weder die Append-only-Eigenschaft von `login_attempts` noch die Reihenfolge „Rate-Limit-Prüfung vor Argon2id" wurden dafür verändert. Bewusst in Kauf genommener Nebeneffekt: `inFlightUserFailures` reserviert optimistisch, als würde der Versuch fehlschlagen (der tatsächliche Ausgang ist zum Reservierungszeitpunkt noch nicht bekannt) — mehrere echt gleichzeitige, letztlich erfolgreiche Login-Versuche desselben Kontos könnten dadurch in seltenen Fällen einen der Versuche vorübergehend als rate-limitiert ablehnen. Automatisiert regressionsgetestet (`backend/tests/integration/auth/loginService.test.ts`, zwei neue Tests mit `Promise.all` über 8 echt gleichzeitige Versuche, deterministisch geprüft gegen die konfigurierte Schwelle).
+
+**Bekannte Grenze des Fixes:** Wirkt ausschließlich innerhalb eines einzelnen Node-Prozesses (siehe ADR-004, Single-Instance-Betrieb) — bei einer künftigen Mehrinstanz-Erweiterung reicht der In-Memory-Zähler allein nicht mehr aus (analog zu Risiko 11).
+
+**Status:** behoben seit dieser HC-03.5-Nacharbeit (Chief-Architect-Entscheidung nach erneuter Prüfung auf explizite Nutzeranfrage, korrigiert die ursprüngliche Unterschätzung der Schwere durch Gegenprüfung 1).
