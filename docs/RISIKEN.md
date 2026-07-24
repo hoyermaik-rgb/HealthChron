@@ -179,7 +179,7 @@ Diese vier Risiken betreffen die spätere Implementierung (ab HC-02.2). Grundlag
 - Dokumentierter Rückfall über Datenbank-Backup/-Snapshot (siehe HC-11).
 - Keine automatische Kontosperre, die administrativen CLI-Zugriff selbst blockiert.
 
-**Status:** offen, akzeptiertes Restrisiko passend zur Einzelnutzer- und Local-First-Ausrichtung. Wird bei einer ChronSuite-Mehrbenutzererweiterung neu bewertet.
+**Status:** akzeptiertes Restrisiko passend zur Einzelnutzer- und Local-First-Ausrichtung, wird bei einer ChronSuite-Mehrbenutzererweiterung neu bewertet. Das CLI-Wiederherstellungswerkzeug selbst ist seit HC-03.3 umgesetzt (`npm run auth:reset-password`, `backend/src/modules/auth/cli/resetPasswordCli.ts`) und funktioniert ohne laufenden Login-Zustand, wie hier gefordert.
 
 ### 18. Unklare Arzt-Einrichtungs-Historie
 
@@ -241,3 +241,39 @@ Diese vier Risiken betreffen die spätere Implementierung (ab HC-02.2). Grundlag
 - Physische Löschung erst nach einer noch zu definierenden Aufbewahrungsregel (HC-03.5), nicht in HC-03.2.
 
 **Status:** offen, wie in `docs/specs/Authentifizierung.md` dokumentiert.
+
+## Ergänzte Risiken nach HC-03.3 (Setup- und Passwortverwaltung)
+
+### 28. Argon2id-Kostenparameter zu schwach oder zu teuer für die Zielhardware
+
+**Risiko:** Die gewählten Argon2id-Parameter (`backend/src/modules/auth/domain/passwordHash.ts`) könnten sich als zu schwach (leichter anzugreifen) oder auf bescheidener Selbsthosting-Hardware als zu teuer (spürbare Verzögerung bei Setup/Login) erweisen.
+
+**Maßnahmen:**
+
+- Parameter orientieren sich an der dokumentierten OWASP-Mindestempfehlung für Argon2id (m=19456 KiB, t=2, p=1), keine frei erfundenen Werte.
+- Zentral an einer Stelle definiert (`ARGON2_OPTIONS`), nicht über mehrere Aufrufstellen verteilt.
+- `passwordNeedsRehash()` ist bereits vorbereitet, um bestehende Hashes bei einer künftigen Parameteranhebung zu erkennen (tatsächliche Rehash-Durchführung beim Login folgt erst HC-03.4).
+
+**Status:** akzeptiertes Restrisiko für den aktuellen Stand. Neubewertung bei konkreten Performance-Beobachtungen auf der Zielhardware oder neuen OWASP-Empfehlungen.
+
+### 29. Race Condition bei paralleler CLI-Ersteinrichtung
+
+**Risiko:** Zwei gleichzeitig gestartete `auth:setup`-Aufrufe könnten die Einzelnutzerregel umgehen und zwei initiale Benutzer anlegen.
+
+**Maßnahmen:**
+
+- Zustandsprüfung („existiert bereits ein Benutzer?") und Insert laufen in derselben Datenbanktransaktion (`UserRepository.createInitialUser`), nicht als zwei getrennte Schritte.
+- `username_normalized` bleibt zusätzlich `UNIQUE` (seit HC-03.2) als zweite Verteidigungslinie bei gleichem Anmeldenamen.
+
+**Status:** adressiert für den realistischen Bedrohungsfall (lokal ausgeführtes Admin-CLI, kein paralleler Mehrbenutzerbetrieb). Nicht durch einen dedizierten Nebenläufigkeitstest verifiziert, da die einzige öffentliche Schreibpfad-API (`createInitialUser`) den zweiten Aufruf bereits vor jedem Schreibzugriff blockiert.
+
+### 30. Keine garantierte Speicherbereinigung von Klartextpasswörtern
+
+**Risiko:** JavaScript/Node.js bietet kein zuverlässiges, garantiertes Überschreiben von String-Inhalten im Speicher; ein Klartextpasswort kann theoretisch länger im Prozessspeicher verbleiben, als die Variable sichtbar referenziert wird (siehe Auftrag Abschnitt 6).
+
+**Maßnahmen:**
+
+- Passwörter werden nicht in globalen Variablen gehalten, nicht serialisiert, nicht in strukturierten Logs übergeben und nicht länger als nötig weitergereicht (Validierung → Hash-Erzeugung → Verwerfen der lokalen Referenz).
+- Dieses Restrisiko wird hier bewusst dokumentiert statt stillschweigend als „gelöst" behandelt — es gibt keine falsche Zusicherung einer garantierten Speicherbereinigung.
+
+**Status:** akzeptiertes, technisch bedingtes Restrisiko der gewählten Laufzeitumgebung (Node.js/ADR-006), nicht spezifisch für HC-03.3.

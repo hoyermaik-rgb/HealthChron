@@ -74,7 +74,22 @@ API-/UI-Tests folgen erst mit HC-04, hier weiterhin nur geplant. Details: `docs/
 
 Grundlage: `docs/specs/Authentifizierung.md`, ADR-007. Schema- und Constraint-Ebene implementiert und automatisiert getestet: `backend/tests/integration/authSchema.test.ts` (43 Integrationstests gegen eine echte, migrierte SQLite-Testdatenbank): Migration (inkl. Idempotenz und Drizzle-Migrationshistorie), UUIDv7-Primärschlüssel, `users`-Constraints (Eindeutigkeit, Länge, Boolean-CHECKs, optionale Felder), `sessions`-Constraints (zeitliche Reihenfolge, Fremdschlüssel, Eindeutigkeit), `login_attempts`-Constraints, referenzielle Integrität (`ON DELETE RESTRICT`), sowie Sicherheitsprüfungen (nur synthetische Testwerte, keine Klartext-/IP-/Gesundheitsdaten-Spalten).
 
-Login-, Session- und CSRF-Logik sowie zugehörige API-/Middleware-Tests folgen erst mit HC-03.3/.4/.5, hier weiterhin nur geplant (siehe `docs/specs/Authentifizierung.md`, „Akzeptanzkriterien"). Details: `docs/fortschritt/HC-03.2.md`.
+Login-, Session- und CSRF-Logik sowie zugehörige API-/Middleware-Tests folgen erst mit HC-03.4/.5, hier weiterhin nur geplant (siehe `docs/specs/Authentifizierung.md`, „Akzeptanzkriterien"). Details: `docs/fortschritt/HC-03.2.md`.
+
+## Tests: HC-03.3 — Setup- und Passwortverwaltung
+
+Grundlage: `docs/specs/Authentifizierung.md`, ADR-007. 93 neue automatisierte Tests (33 Unit + 60 Integration):
+
+- **Unit** (`backend/tests/unit/auth/`): Passwortregeln (Länge, Unicode, keine Kürzung/Normalisierung), Argon2id-Hashing (PHC-String-Format, zufälliges Salt, korrekte/falsche Passwörter, kontrollierter Umgang mit beschädigten Hashes, Rehash-Erkennung), Anmeldename-Normalisierung/-Validierung, Fehler-Mapping (`mapDatabaseError`).
+- **Integration** (`backend/tests/integration/auth/`):
+  - `userRepository.test.ts`: Ersteinrichtung, Ablehnung eines zweiten initialen Benutzers (inkl. Zeilenzahl-Prüfung), Passwort-Reset, `NotFoundError` für unbekannte Benutzer, keine Passwort-Hashes in Fehlermeldungen.
+  - `authService.test.ts`: End-to-End mit echtem Argon2id-Hashing gegen eine echte Testdatenbank — Hash ist kein Klartext, alte Passwörter verifizieren nach Reset nicht mehr, ungültige Eingaben hinterlassen keinen Datensatz.
+  - `cli.test.ts`: spawnt die tatsächlichen CLI-Skripte (nichtinteraktiver Umgebungsvariablen-Modus) als eigenständige Prozesse, prüft Exit-Codes und dass Klartextpasswörter/Hashes nie in stdout/stderr erscheinen.
+  - `security.test.ts`: keine neuen HTTP-Routen/Middleware, Auth-Datenzugriff bleibt in `modules/auth/`, kein `argon2`-Import außerhalb des Moduls, kein Zugriff des Frontends auf Backend/Auth, keine Cookie-/CSRF-/Session-Implementierung.
+
+Der interaktive Passwort-Prompt (`promptSecret.ts`, Raw-Mode-Terminaleingabe) erfordert ein echtes TTY und wird manuell statt automatisiert geprüft (siehe `docs/fortschritt/HC-03.3.md`, „Tests").
+
+Login-, Session- und CSRF-Logik sowie zugehörige API-/Middleware-Tests folgen erst mit HC-03.4/.5, hier weiterhin nur geplant.
 
 ### Validierung (seit HC-02.2 auf Schema-/Constraint-Ebene abgedeckt)
 

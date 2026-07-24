@@ -142,7 +142,9 @@ Grundsatzstrategie mit ADR-007 entschieden (`docs/ENTSCHEIDUNGEN.md`): serversei
 
 Eine optionale, aktuell ungenutzte `external_identity_id`-Spalte an `users` bereitet eine spätere zentrale ChronSuite-Identität vor, ohne aktuelle Abhängigkeit zu einem ChronCore-System (kein Fremdschlüssel, keine Netzwerkverbindung, kein Login über dieses Feld).
 
-**Stand seit HC-03.2:** Datenbankschema und Migration implementiert (`backend/src/database/schema/{users,sessions,loginAttempts}.ts`, Migration `0002_peaceful_bushwacker.sql`): `users`, `sessions`, `login_attempts`. `sessions.user_id` referenziert `users.id` mit `ON DELETE RESTRICT` (Benutzer werden deaktiviert, nicht gelöscht). Noch keine API, keine Login-Logik, keine Argon2id-Bibliothek, keine CLI, keine Sitzungsprüfung — das folgt in HC-03.3/.4/.5. Details: `docs/fortschritt/HC-03.2.md`.
+**Stand seit HC-03.2:** Datenbankschema und Migration implementiert (`backend/src/database/schema/{users,sessions,loginAttempts}.ts`, Migration `0002_peaceful_bushwacker.sql`): `users`, `sessions`, `login_attempts`. `sessions.user_id` referenziert `users.id` mit `ON DELETE RESTRICT` (Benutzer werden deaktiviert, nicht gelöscht). Details: `docs/fortschritt/HC-03.2.md`.
+
+**Stand seit HC-03.3:** Setup- und Passwortverwaltung implementiert unter `backend/src/modules/auth/` (Domain: `passwordHash.ts` [Argon2id], `passwordPolicy.ts`, `user.ts`, `errors.ts`; Repository: `userRepository.ts`; Orchestrierung: `authService.ts`; CLI: `cli/setupCli.ts`, `cli/resetPasswordCli.ts`). Zwei neue CLI-Befehle (`npm run auth:setup`, `npm run auth:reset-password`), keine Weboberfläche, keine HTTP-Route. Weiterhin keine Login-API, keine Sitzungsprüfung, keine CSRF-Implementierung, kein Rate Limiting — das folgt erst in HC-03.4/.5. Details: `docs/fortschritt/HC-03.3.md`.
 
 ## Datenmodell
 

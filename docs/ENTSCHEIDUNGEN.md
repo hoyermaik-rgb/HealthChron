@@ -250,7 +250,7 @@ Regeln:
   - Es entsteht keine öffentliche Registrierungsseite oder -API in der gesamten Anwendung.
   - Eine spätere Mehrbenutzererweiterung über ChronSuite (zentrale Identität) bleibt möglich, ohne das lokale Primärschlüsselmodell (`users.id`) zu brechen (siehe `external_identity_id`).
 - **Neubewertung:** bei einer Mehrbenutzererweiterung über ChronSuite (zentrale Identität), oder falls sich die Einzelnutzer-Prämisse (ADR-002) grundlegend ändert.
-- **Status:** Angenommen
+- **Status:** Angenommen — mit dem Auftrag zu HC-03.3 (Setup- und Passwortverwaltung) bestätigt: Argon2id-Bibliothek (`argon2`, npm) und konkrete Kostenparameter (m=19456 KiB, t=2, p=1, orientiert an der OWASP-Mindestempfehlung) in `backend/src/modules/auth/domain/passwordHash.ts` festgelegt und dokumentiert. CLI-Ersteinrichtung (`auth:setup`) und CLI-Passwort-Wiederherstellung (`auth:reset-password`) implementiert. Login, Sitzungsprüfung, CSRF und Rate Limiting folgen weiterhin erst in HC-03.4/.5.
 
 ## ADR-008 — Backup-Verschlüsselung
 

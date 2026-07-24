@@ -10,10 +10,13 @@
     "test:unit": "vitest run tests/unit",
     "test:integration": "vitest run tests/integration",
     "db:migrate": "tsx src/database/migrateCli.ts",
-    "db:check": "tsx src/database/checkCli.ts"
+    "db:check": "tsx src/database/checkCli.ts",
+    "auth:setup": "tsx src/modules/auth/cli/setupCli.ts",
+    "auth:reset-password": "tsx src/modules/auth/cli/resetPasswordCli.ts"
   },
   "dependencies": {
     "@healthchron/shared": "0.1.0",
+    "argon2": "^0.45.1",
     "better-sqlite3": "^11.3.0",
     "dotenv": "^16.4.5",
     "drizzle-orm": "^0.45.2",
