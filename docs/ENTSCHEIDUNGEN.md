@@ -221,12 +221,12 @@ Regeln:
 - **Ausgangslage:** Mindestanforderungen aus `SICHERHEIT.md` (Benutzeranmeldung, sichere Passwortspeicherung, Session-Timeout, Schutz vor Brute Force, CSRF-Schutz bei Cookie-Sessions, sichere Cookies, Logout auf allen Geräten) standen fest, die konkrete Umsetzungsstrategie nicht. HealthChron ist zunächst eine Einzelnutzeranwendung (ADR-002), es gibt keine öffentliche Registrierung und keinen Mehrmandantenbetrieb. Vor HC-03.2 (Benutzer- und Sitzungsschema) muss die Grundsatzstrategie feststehen, damit das Datenbankschema nicht auf Basis unentschiedener Grundsatzfragen entworfen wird.
 - **Betrachtete Optionen:**
 
-  | Bereich                              | Kandidat A                                                         | Kandidat B                                             | Kandidat C           |
-  | ------------------------------------- | -------------------------------------------------------------------- | --------------------------------------------------------- | ---------------------- |
-  | Session-Strategie                    | serverseitige Sessions (Session-ID im Cookie, Sitzungsdaten in DB)   | JWT im Cookie oder Browser-Storage (stateless)             | —                     |
-  | Passwort-Hashing                     | Argon2id                                                              | bcrypt                                                     | scrypt                |
-  | CSRF-Schutz                          | sitzungsgebundenes Synchronizer-Token (serverseitig gespeichert)      | Double-Submit-Cookie                                       | —                     |
-  | Ersteinrichtung/Passwort-Wiederherstellung | CLI-basiert (lokaler administrativer Zugriff)                   | öffentliche Registrierung mit E-Mail-Reset                 | —                     |
+  | Bereich                                    | Kandidat A                                                         | Kandidat B                                     | Kandidat C |
+  | ------------------------------------------ | ------------------------------------------------------------------ | ---------------------------------------------- | ---------- |
+  | Session-Strategie                          | serverseitige Sessions (Session-ID im Cookie, Sitzungsdaten in DB) | JWT im Cookie oder Browser-Storage (stateless) | —          |
+  | Passwort-Hashing                           | Argon2id                                                           | bcrypt                                         | scrypt     |
+  | CSRF-Schutz                                | sitzungsgebundenes Synchronizer-Token (serverseitig gespeichert)   | Double-Submit-Cookie                           | —          |
+  | Ersteinrichtung/Passwort-Wiederherstellung | CLI-basiert (lokaler administrativer Zugriff)                      | öffentliche Registrierung mit E-Mail-Reset     | —          |
 
 - **Entscheidung:**
   - Serverseitige Sessions. Kein JWT im Browser-Storage oder in einem für JavaScript lesbaren Cookie.

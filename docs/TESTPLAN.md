@@ -70,6 +70,12 @@ Datenzugriffsschicht seit HC-02.4 implementiert und automatisiert getestet:
 
 API-/UI-Tests folgen erst mit HC-04, hier weiterhin nur geplant. Details: `docs/fortschritt/HC-02.4.md`.
 
+## Tests: HC-03.2 — Benutzer- und Sitzungsschema
+
+Grundlage: `docs/specs/Authentifizierung.md`, ADR-007. Schema- und Constraint-Ebene implementiert und automatisiert getestet: `backend/tests/integration/authSchema.test.ts` (43 Integrationstests gegen eine echte, migrierte SQLite-Testdatenbank): Migration (inkl. Idempotenz und Drizzle-Migrationshistorie), UUIDv7-Primärschlüssel, `users`-Constraints (Eindeutigkeit, Länge, Boolean-CHECKs, optionale Felder), `sessions`-Constraints (zeitliche Reihenfolge, Fremdschlüssel, Eindeutigkeit), `login_attempts`-Constraints, referenzielle Integrität (`ON DELETE RESTRICT`), sowie Sicherheitsprüfungen (nur synthetische Testwerte, keine Klartext-/IP-/Gesundheitsdaten-Spalten).
+
+Login-, Session- und CSRF-Logik sowie zugehörige API-/Middleware-Tests folgen erst mit HC-03.3/.4/.5, hier weiterhin nur geplant (siehe `docs/specs/Authentifizierung.md`, „Akzeptanzkriterien"). Details: `docs/fortschritt/HC-03.2.md`.
+
 ### Validierung (seit HC-02.2 auf Schema-/Constraint-Ebene abgedeckt)
 
 - Arzt mit gültigem Vor- und Nachnamen kann angelegt werden.

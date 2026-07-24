@@ -2,7 +2,7 @@
 
 ## Status
 
-Spezifiziert und Grundsatzstrategie entschieden (ADR-007). Kein Datenbankschema, keine Migration, keine API, keine Benutzeroberfläche, keine Passwort-Hash-Erzeugung.
+Spezifiziert und Grundsatzstrategie entschieden (ADR-007). Datenbankschema und Migration seit HC-03.2 implementiert (`docs/fortschritt/HC-03.2.md`). Weiterhin keine API, keine Benutzeroberfläche, keine Passwort-Hash-Erzeugung, keine Login-/Session-/CSRF-Logik.
 
 ## Zugehöriger Roadmap-Schritt
 
@@ -125,7 +125,7 @@ Das umfassendere fachliche Audit-Logging für Datenänderungen (zum Beispiel an 
 
 Diese Spezifikation gilt als vollständig, wenn Grundsatzstrategie (ADR-007) entschieden und dokumentiert ist. Die **spätere Implementierung** gilt schrittweise als abgeschlossen, wenn:
 
-- HC-03.2: `users`, `sessions`, `login_attempts` strukturiert gespeichert, migriert und automatisiert getestet werden können.
+- ~~HC-03.2: `users`, `sessions`, `login_attempts` strukturiert gespeichert, migriert und automatisiert getestet werden können.~~ **Erfüllt (HC-03.2):** Schema, Migration `0002_peaceful_bushwacker.sql`, 43 Integrationstests, siehe `docs/fortschritt/HC-03.2.md`.
 - HC-03.3: Ersteinrichtung, Passwort-Hashing (Argon2id) und Passwort-Wiederherstellung über CLI funktionieren.
 - HC-03.4: Login, Logout und Sitzungsprüfung durchsetzen, dass unangemeldete Benutzer keinen Zugriff auf Gesundheitsdaten erhalten.
 - HC-03.5: CSRF-Schutz, Rate Limiting und Sicherheitsheader greifen.
@@ -135,12 +135,12 @@ Diese Spezifikation gilt als vollständig, wenn Grundsatzstrategie (ADR-007) ent
 1. Konkrete Rate-Limit-Schwellwerte und Sperrdauer — offen bis HC-03.5.
 2. Konkrete Argon2id-Parameter (Speicher-/Zeitkosten, Parallelität) — offen bis HC-03.3.
 3. `SameSite=Strict` vs. `SameSite=Lax` für das Session-Cookie — vorläufig `Strict` (ADR-007), endgültig zu bestätigen in HC-03.4, falls sich ein Cross-Site-Bedarf zeigt (zum Beispiel künftige ChronSuite-Verlinkung).
-4. Ob `auth_settings` als eigene Tabelle benötigt wird — offen bis HC-03.2.
+4. ~~Ob `auth_settings` als eigene Tabelle benötigt wird~~ **Beantwortet (HC-03.2):** nein. Kein konkreter Bedarf erkennbar, den `users`/`sessions`/`login_attempts` nicht bereits abdecken; wird bei tatsächlichem Bedarf (z. B. konfigurierbare Rate-Limit-Schwellwerte) per neuer Migration nachgerüstet statt jetzt auf Vorrat angelegt.
 5. Konkrete Aufbewahrungsdauer und Bereinigungsjob für `login_attempts` und widerrufene `sessions` — offen bis HC-03.5.
 
 ## Nicht Bestandteil dieses Schritts
 
-- Datenbankschema, Migration (folgt in HC-03.2)
+- ~~Datenbankschema, Migration (folgt in HC-03.2)~~ **erledigt (HC-03.2)**
 - Login-API, Logout-Endpunkt, Authentifizierungs-Middleware (folgt in HC-03.4)
 - CSRF-Implementierung, Rate Limiting, Sicherheitsheader-Code (folgt in HC-03.5)
 - Passwort-Hash-Erzeugung, Argon2id-Abhängigkeit, CLI-Setup (folgt in HC-03.3)

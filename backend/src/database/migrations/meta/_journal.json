@@ -15,6 +15,13 @@
       "when": 1784744434777,
       "tag": "0001_amused_wild_pack",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1784826831404,
+      "tag": "0002_peaceful_bushwacker",
+      "breakpoints": true
     }
   ]
 }

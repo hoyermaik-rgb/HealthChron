@@ -1,6 +1,6 @@
 # HealthChron — Fortschritt
 
-**Letzte Aktualisierung:** 2026-07-23 (HC-03.1)
+**Letzte Aktualisierung:** 2026-07-23 (HC-03.2)
 **Status:** 🟢 aktiv
 **Priorität:** P3 (irgendwann)
 
@@ -59,23 +59,24 @@ HealthChron (Arbeitstitel, noch nicht final) ist eine persönliche, selbst gehos
 
 - HC-01 abgeschlossen und committed (`918da16`, Details `docs/fortschritt/HC-01.md`). Roadmap seither umnummeriert (siehe `docs/ROADMAP.md`).
 - HC-02 (Medizinische Stammdaten) **vollständig abgeschlossen**: Spezifikation, Schema+Migration, zentrale Datenzugriffsschicht `backend/src/modules/masterData/` (sechs eigenständige Repositories, keine generische Basisklasse). ADR-010 (UUIDv7) „Angenommen". 243/243 Tests grün. Details: `docs/fortschritt/HC-02-Schema.md`, `docs/fortschritt/HC-02.4.md`. API/UI (HC-04) noch offen.
-- HC-03.1 (Authentifizierungs- und Sicherheitskonzept) abgeschlossen: `docs/specs/Authentifizierung.md` spezifiziert, ADR-007 final entschieden (serverseitige Sessions, Argon2id, sitzungsgebundenes CSRF, CLI-Ersteinrichtung, keine öffentliche Registrierung). Roadmap HC-03 dabei auf 5 Teilaufgaben re-skaliert (siehe `docs/ROADMAP.md`, „Hinweis zur Abgrenzung von HC-03"). Kein Code, kein Schema.
+- HC-03.1/.2 (Authentifizierung) abgeschlossen: `docs/specs/Authentifizierung.md` spezifiziert, ADR-007 entschieden (serverseitige Sessions, Argon2id, sitzungsgebundenes CSRF, CLI-Setup). Seit HC-03.2 Schema+Migration für `users`/`sessions`/`login_attempts` (`0002_peaceful_bushwacker.sql`), 43 neue Integrationstests (286/286 gesamt grün). Kein Login-/Session-/CSRF-Code, keine Argon2id-Bibliothek.
 
 ### Nächster Schritt
 
-HC-03.2 (Benutzer- und Sitzungsschema: Drizzle-Schema, Migration, Tests für `users`/`sessions`/`login_attempts` auf Basis von `docs/specs/Authentifizierung.md` und ADR-007) umsetzen. HC-04 (Ärzte/Einrichtungen API/UI) bleibt daneben weiterhin offen.
+HC-03.3 (Setup- und Passwortverwaltung: CLI-Ersteinrichtung, Argon2id-Hashing, Passwort-Wiederherstellung auf Basis des HC-03.2-Schemas) umsetzen. HC-04 (Ärzte/Einrichtungen API/UI) bleibt daneben weiterhin offen.
 
 ### Offene Fragen / Blocker / Backlog
 
 - [ ] Verbleibende offene Fragen aus `docs/specs/Stammdaten.md` vor HC-04 klären (u. a. Kontaktstruktur, Titel-Feld, Archivierung eines Arztes mit aktiver Zuordnung: blockieren oder nur warnen?).
 - [ ] `display_name`-Synchronisation zu `title`/`first_name`/`last_name` in der künftigen API-Schicht entscheiden (Repository liefert bereits `effectiveDisplayName` als Ableitung, siehe `docs/fortschritt/HC-02.4.md`).
-- [ ] Offene Fragen aus `docs/specs/Authentifizierung.md` vor HC-03.3/.4/.5 klären (Argon2id-Parameter, Rate-Limit-Schwellwerte, `SameSite`-Bestätigung, `auth_settings`-Bedarf).
+- [ ] Offene Fragen aus `docs/specs/Authentifizierung.md` vor HC-03.3/.4/.5 klären (Argon2id-Parameter, Rate-Limit-Schwellwerte, `SameSite`-Bestätigung).
 - [ ] ADR-008–009: Backup-Verschlüsselung (vor HC-11), PWA-Zeitpunkt (nach HC-05) — kein aktueller Blocker. ADR-007 (Auth-Strategie) seit HC-03.1 entschieden.
 - [ ] `journal_mode` (aktuell „delete") vor HC-11 „Backup und Restore" gegen WAL neu bewerten (siehe `docs/RISIKEN.md`).
 - [ ] Dev-Tooling-Sicherheitslücken (esbuild/Vite/Vitest, Risiko 14 in `docs/RISIKEN.md`) — Fix erfordert Major-Upgrade, noch nicht eingeplant.
 
 ### Log (neueste zuerst — max. 10 Einträge à max. 3 Zeilen)
 
+- **2026-07-23** — HC-03.2 umgesetzt: Schema+Migration für `users`/`sessions`/`login_attempts` (UUIDv7, Constraints, Indizes, FK RESTRICT), 43 neue Integrationstests (286/286 grün). 4 neue Risiken (24–27), kein Login-/Session-Code.
 - **2026-07-23** — HC-03.1 spezifiziert (nicht implementiert): Authentifizierung/Sitzungen, ADR-007 angenommen (serverseitige Sessions, Argon2id, sitzungsgebundenes CSRF, CLI-Setup). Roadmap HC-03 auf 5 Teilaufgaben re-skaliert, 1 neues Risiko (23).
 - **2026-07-23** — HC-02.4 umgesetzt: zentrale Datenzugriffsschicht (6 Repositories, keine Basisklasse), 173 neue Tests (76 Unit + 97 Integration), keine Schemaänderung. HC-02 damit vollständig abgeschlossen.
 - **2026-07-23** — HC-02.2 vollständig nachverifiziert (kein neuer Commit, bereits committed): `format:check`-Lücke behoben, 4 fehlende Tests ergänzt (70/70 grün), Mermaid-ER-Diagramm ergänzt, Doku aktualisiert.
@@ -93,8 +94,8 @@ HC-03.2 (Benutzer- und Sitzungsschema: Drizzle-Schema, Migration, Tests für `us
 <!-- cockpit:summary -->
 
 - **Status:** 🟢 aktiv
-- **Stand:** HC-01/HC-02 abgeschlossen (243/243 Tests grün), noch keine API/UI. HC-03.1 (Auth-Konzept, ADR-007) spezifiziert, noch kein Schema/Code.
-- **Nächster Schritt:** HC-03.2 (Benutzer-/Sitzungsschema) umsetzen.
+- **Stand:** HC-01/HC-02 abgeschlossen, noch keine API/UI. HC-03.1/.2 (Auth-Konzept + Benutzer-/Sitzungsschema) abgeschlossen (286/286 Tests grün), noch kein Login-Code.
+- **Nächster Schritt:** HC-03.3 (Setup- und Passwortverwaltung) umsetzen.
 - **Priorität:** P3
 
 <!-- /cockpit:summary -->

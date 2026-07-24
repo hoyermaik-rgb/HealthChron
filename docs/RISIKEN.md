@@ -193,3 +193,51 @@ Diese vier Risiken betreffen die spätere Implementierung (ab HC-02.2). Grundlag
 - Überschneidungsvalidierung (Anwendungslogik, siehe „Offene Fragen" in `docs/specs/Stammdaten.md`)
 
 **Status:** teilweise adressiert seit HC-02.2, Primärkennzeichnung seit HC-02.4 zusätzlich auf Anwendungsebene abgesichert. Primärkennzeichnung ist als Datenbank-Constraint umgesetzt (partieller Unique-Index `doctor_facility_assignments_one_active_primary_idx`, höchstens eine aktive primäre Zuordnung je Arzt) und automatisiert getestet; `DoctorFacilityRepository.setPrimary`/`assign` setzen die Primärkennzeichnung zusätzlich transaktional um (siehe Risiko 21). Die Überschneidungsvalidierung zeitlich überlappender, nicht-primärer Zuordnungen bleibt bewusst offen: Der HC-02.4-Auftrag stellt ausdrücklich klar, dass „Überschneidungen nicht pauschal verhindert werden dürfen, da parallele Tätigkeiten zulässig sind" — das ist keine technische Lücke, sondern eine fachliche Entscheidung, weiterhin Anwendungslogik für HC-04, falls künftig überhaupt benötigt.
+
+## Ergänzte Risiken nach HC-03.2 (Benutzer- und Sitzungsschema)
+
+### 24. Session-Token-Hash-Kollision oder falsche Normalisierung
+
+**Risiko:** Zwei Sitzungen erhalten denselben `session_token_hash`, oder ein zu kurzer Hash erlaubt Brute-Force-Erraten gültiger Sitzungen.
+
+**Maßnahmen:**
+
+- `session_token_hash` ist `UNIQUE` (Datenbank-Constraint, automatisiert getestet).
+- Der zugrunde liegende Session-Token wird erst in HC-03.4 erzeugt; er muss kryptographisch sicher zufällig und ausreichend lang sein.
+- Der vollständige Hash wird gespeichert, keine Kürzung ohne dokumentierte Sicherheitsanalyse.
+
+**Status:** auf Schemaebene adressiert (UNIQUE-Constraint seit HC-03.2). Die konkrete Token-Erzeugung ist erst HC-03.4 und damit weiterhin offen.
+
+### 25. Unbegrenztes Wachstum von `login_attempts`
+
+**Risiko:** Ohne Bereinigung wächst `login_attempts` unbegrenzt, was Speicherplatz verbraucht und Abfragen verlangsamt.
+
+**Maßnahmen:**
+
+- Zeitindizes (`login_attempts_attempted_at_idx`, kombinierter Index auf Fingerprint+Zeitpunkt) seit HC-03.2 vorhanden, damit eine spätere Bereinigung effizient nach Zeitraum filtern kann.
+- Konkrete Aufbewahrungsdauer und Bereinigungsjob folgen erst in HC-03.5.
+
+**Status:** offen, wie in `docs/specs/Authentifizierung.md` dokumentiert. Kein Bereinigungsjob in HC-03.2 implementiert.
+
+### 26. Externe Identitätszuordnung (`external_identity_id`)
+
+**Risiko:** Bei einer späteren ChronSuite-Anbindung könnte ein Benutzer fälschlich oder doppelt einer externen Identität zugeordnet werden.
+
+**Maßnahmen:**
+
+- `external_identity_id` ist optional und `UNIQUE`, sofern gesetzt (SQLite erlaubt mehrere `NULL`-Werte in einem Unique-Index, automatisiert getestet).
+- Keine aktuelle Verwendung, keine automatische Befüllung, kein Login über dieses Feld.
+- Ein kontrollierter Migrations-/Verknüpfungsprozess wird erst bei tatsächlichem ChronSuite-Bedarf entworfen.
+
+**Status:** offen, akzeptiertes Restrisiko für eine noch nicht existierende künftige Integration.
+
+### 27. Veraltete (abgelaufene/widerrufene) Sitzungen
+
+**Risiko:** Abgelaufene oder widerrufene Sitzungen sammeln sich dauerhaft in `sessions` an, da sie zur Auditierbarkeit bewusst nicht gelöscht werden.
+
+**Maßnahmen:**
+
+- Indizes auf `idle_expires_at`, `absolute_expires_at` und `revoked_at` seit HC-03.2 vorhanden, damit eine spätere Bereinigung effizient filtern kann.
+- Physische Löschung erst nach einer noch zu definierenden Aufbewahrungsregel (HC-03.5), nicht in HC-03.2.
+
+**Status:** offen, wie in `docs/specs/Authentifizierung.md` dokumentiert.

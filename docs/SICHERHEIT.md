@@ -27,7 +27,7 @@ Mindestens erforderlich:
 
 Später möglich: Zwei-Faktor-Authentifizierung, Passkeys.
 
-Konkrete Strategie entschieden in ADR-007 (`docs/ENTSCHEIDUNGEN.md`) und `docs/specs/Authentifizierung.md`: serverseitige Sessions, Argon2id, sitzungsgebundenes CSRF-Token, CLI-basierte Ersteinrichtung/Passwort-Wiederherstellung, keine öffentliche Registrierung.
+Konkrete Strategie entschieden in ADR-007 (`docs/ENTSCHEIDUNGEN.md`) und `docs/specs/Authentifizierung.md`: serverseitige Sessions, Argon2id, sitzungsgebundenes CSRF-Token, CLI-basierte Ersteinrichtung/Passwort-Wiederherstellung, keine öffentliche Registrierung. Datenbankgrundlage (`users`, `sessions`, `login_attempts`) seit HC-03.2 implementiert (`docs/fortschritt/HC-03.2.md`); Login, Sessions, CSRF und Rate Limiting selbst folgen erst in HC-03.3–.5.
 
 ## Transportverschlüsselung
 

@@ -6,3 +6,6 @@ export { doctors } from "./doctors";
 export { medicalFacilities, FACILITY_TYPES, type FacilityType } from "./medicalFacilities";
 export { doctorSpecialties } from "./doctorSpecialties";
 export { doctorFacilityAssignments } from "./doctorFacilityAssignments";
+export { users } from "./users";
+export { sessions } from "./sessions";
+export { loginAttempts } from "./loginAttempts";

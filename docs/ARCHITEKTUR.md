@@ -140,9 +140,9 @@ Fachliche Details, Datenmodell-Entwurf und offene Fragen: `docs/specs/Stammdaten
 
 Grundsatzstrategie mit ADR-007 entschieden (`docs/ENTSCHEIDUNGEN.md`): serverseitige Sessions (kein JWT im Browser-Speicher), Argon2id für Passwort-Hashes, sitzungsgebundenes CSRF-Token, CLI-basierte Ersteinrichtung und Passwort-Wiederherstellung, keine öffentliche Registrierung. Fachliche Details: `docs/specs/Authentifizierung.md`.
 
-Eine optionale, aktuell ungenutzte `external_identity_id`-Spalte an der künftigen `users`-Tabelle bereitet eine spätere zentrale ChronSuite-Identität vor, ohne aktuelle Abhängigkeit zu einem ChronCore-System (kein Fremdschlüssel, keine Netzwerkverbindung, kein Login über dieses Feld).
+Eine optionale, aktuell ungenutzte `external_identity_id`-Spalte an `users` bereitet eine spätere zentrale ChronSuite-Identität vor, ohne aktuelle Abhängigkeit zu einem ChronCore-System (kein Fremdschlüssel, keine Netzwerkverbindung, kein Login über dieses Feld).
 
-**Stand:** spezifiziert, noch nicht implementiert. Kein Datenbankschema, keine Migration, keine API, keine Benutzeroberfläche. Datenbankschema und Migration folgen in HC-03.2.
+**Stand seit HC-03.2:** Datenbankschema und Migration implementiert (`backend/src/database/schema/{users,sessions,loginAttempts}.ts`, Migration `0002_peaceful_bushwacker.sql`): `users`, `sessions`, `login_attempts`. `sessions.user_id` referenziert `users.id` mit `ON DELETE RESTRICT` (Benutzer werden deaktiviert, nicht gelöscht). Noch keine API, keine Login-Logik, keine Argon2id-Bibliothek, keine CLI, keine Sitzungsprüfung — das folgt in HC-03.3/.4/.5. Details: `docs/fortschritt/HC-03.2.md`.
 
 ## Datenmodell
 
@@ -164,10 +164,17 @@ Eine separate `schema_migrations`-Tabelle wurde bewusst **nicht** angelegt: Driz
 
 Details zu Feldern, Constraints, Indizes und Testergebnissen: `docs/fortschritt/HC-02-Schema.md`. Noch keine Geschäftslogik, keine API, keine Arztbesuche/Medikamente.
 
+### Bereits angelegt (HC-03.2, Authentifizierung)
+
+- `users` — lokale Benutzerkonten, `username_normalized` eindeutig, `external_identity_id` optional eindeutig (ChronSuite-Vorbereitung).
+- `sessions` — serverseitige Sitzungen, `user_id` als Fremdschlüssel auf `users.id` (`ON DELETE RESTRICT`), `session_token_hash` eindeutig, Idle-/Absolut-Ablaufzeitpunkte.
+- `login_attempts` — datensparsame Grundlage für späteres Rate Limiting, keine Klartext-Benutzernamen oder IP-Adressen.
+
+Details: `docs/fortschritt/HC-03.2.md`. Keine Login-, Session- oder CSRF-Logik implementiert, keine Argon2id-Bibliothek — reines Schema.
+
 ### Vorgeschlagen für spätere Phasen (noch nicht angelegt)
 
 ```text
-users
 appointments
 appointment_documents
 appointment_trips
@@ -183,7 +190,7 @@ tax_rates
 backup_history
 ```
 
-`doctors` und `medical_facilities` sind seit HC-02.2 angelegt (siehe oben, „Bereits angelegt (HC-02.2, fachliche Stammdaten)") und deshalb aus dieser Liste der noch nicht angelegten Tabellen entfernt. Diese grobe Liste bleibt als Übersicht für die noch nicht spezifizierten übrigen Bereiche bestehen.
+`doctors` und `medical_facilities` sind seit HC-02.2 angelegt (siehe oben, „Bereits angelegt (HC-02.2, fachliche Stammdaten)"), `users` seit HC-03.2 (siehe „Bereits angelegt (HC-03.2, Authentifizierung)") und deshalb aus dieser Liste der noch nicht angelegten Tabellen entfernt. Diese grobe Liste bleibt als Übersicht für die noch nicht spezifizierten übrigen Bereiche bestehen.
 
 Wichtige Beziehungen:
 
