@@ -60,3 +60,29 @@ export async function verifyPassword(passwordHash: string, password: string): Pr
 export function passwordNeedsRehash(passwordHash: string): boolean {
   return needsRehash(passwordHash, ARGON2_OPTIONS);
 }
+
+/**
+ * Liefert einen vorab berechneten Argon2id-Hash eines festen,
+ * bedeutungslosen Platzhalterworts (HC-03.4). Zweck: In `loginService`
+ * (Backend Engineer) gegen diesen Dummy-Hash `verifyPassword` aufrufen,
+ * wenn der eingegebene Anmeldename nicht existiert, statt sofort
+ * abzulehnen — so bleibt die Antwortzeit bei unbekanntem und bekanntem
+ * Anmeldenamen vergleichbar (Timing-sicherer Schutz gegen
+ * Benutzername-Enumeration).
+ *
+ * Lazily gecacht statt als Modul-Level-`await`: Dieses Backend kompiliert
+ * nach CommonJS (siehe backend/tsconfig.json), das kein Top-Level-Await
+ * kennt, und es gibt im Projekt kein bestehendes Muster für asynchrone
+ * Modul-Initialisierung. Die erste Anfrage zahlt einmalig die
+ * Argon2id-Kosten, alle folgenden erhalten den gecachten Hash.
+ */
+let dummyPasswordHash: string | undefined;
+
+export async function getDummyPasswordHash(): Promise<string> {
+  if (dummyPasswordHash === undefined) {
+    dummyPasswordHash = await hashPassword(
+      "a fixed placeholder value that is never a real user password",
+    );
+  }
+  return dummyPasswordHash;
+}

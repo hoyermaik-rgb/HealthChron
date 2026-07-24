@@ -34,7 +34,7 @@ describe("HC-02.4 security and architecture", () => {
   it("does not add any new API route files under backend/src/api", () => {
     const apiDir = path.join(BACKEND_SRC, "api");
     const files = fs.readdirSync(apiDir);
-    expect(files.sort()).toEqual(["config.ts", "health.ts", "version.ts"]);
+    expect(files.sort()).toEqual(["auth.ts", "config.ts", "health.ts", "version.ts"]);
   });
 
   it("keeps all master data Drizzle access inside the modules/masterData directory", () => {

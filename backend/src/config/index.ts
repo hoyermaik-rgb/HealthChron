@@ -10,6 +10,8 @@ export interface AppConfig {
   host: string;
   databasePath: string;
   logLevel: LogLevel;
+  sessionIdleMinutes: number;
+  sessionAbsoluteHours: number;
 }
 
 export class ConfigValidationError extends Error {
@@ -56,6 +58,25 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     problems.push(`LOG_LEVEL must be one of ${VALID_LOG_LEVELS.join(", ")}, got "${rawLogLevel}"`);
   }
 
+  // Sitzungsdauern (HC-03.4, docs/specs/Authentifizierung.md
+  // "Sitzungsmodell (Konzept)"): gleitendes Idle-Fenster und harte
+  // absolute Obergrenze, beide konfigurierbar statt hartkodiert.
+  const rawSessionIdleMinutes = env.HEALTHCHRON_SESSION_IDLE_MINUTES?.trim() || "30";
+  const sessionIdleMinutes = Number(rawSessionIdleMinutes);
+  if (!Number.isInteger(sessionIdleMinutes) || sessionIdleMinutes < 1) {
+    problems.push(
+      `HEALTHCHRON_SESSION_IDLE_MINUTES must be a positive integer, got "${rawSessionIdleMinutes}"`,
+    );
+  }
+
+  const rawSessionAbsoluteHours = env.HEALTHCHRON_SESSION_ABSOLUTE_HOURS?.trim() || "12";
+  const sessionAbsoluteHours = Number(rawSessionAbsoluteHours);
+  if (!Number.isInteger(sessionAbsoluteHours) || sessionAbsoluteHours < 1) {
+    problems.push(
+      `HEALTHCHRON_SESSION_ABSOLUTE_HOURS must be a positive integer, got "${rawSessionAbsoluteHours}"`,
+    );
+  }
+
   if (problems.length > 0) {
     throw new ConfigValidationError(problems);
   }
@@ -66,5 +87,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     host,
     databasePath,
     logLevel: rawLogLevel as LogLevel,
+    sessionIdleMinutes,
+    sessionAbsoluteHours,
   };
 }

@@ -1,6 +1,15 @@
-export type { HealthResponse, VersionResponse, PublicConfigResponse } from "./types/index";
+export type {
+  HealthResponse,
+  VersionResponse,
+  PublicConfigResponse,
+  LoginRequest,
+  LoginResponse,
+  SessionResponse,
+} from "./types/index";
 export {
   isHealthResponse,
   isVersionResponse,
   isPublicConfigResponse,
+  isLoginResponse,
+  isSessionResponse,
 } from "./contracts/validators";

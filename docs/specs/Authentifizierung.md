@@ -2,7 +2,7 @@
 
 ## Status
 
-Spezifiziert und Grundsatzstrategie entschieden (ADR-007). Datenbankschema und Migration seit HC-03.2 implementiert (`docs/fortschritt/HC-03.2.md`). Seit HC-03.3 sind CLI-Ersteinrichtung, Argon2id-Passwort-Hashing und CLI-Passwort-Wiederherstellung implementiert (`docs/fortschritt/HC-03.3.md`). Weiterhin keine API, keine Benutzeroberfläche, keine Login-/Session-/CSRF-Logik.
+Spezifiziert und Grundsatzstrategie entschieden (ADR-007). Datenbankschema und Migration seit HC-03.2 implementiert (`docs/fortschritt/HC-03.2.md`). Seit HC-03.3 sind CLI-Ersteinrichtung, Argon2id-Passwort-Hashing und CLI-Passwort-Wiederherstellung implementiert (`docs/fortschritt/HC-03.3.md`). Seit HC-03.4 sind Login-API, Logout (inkl. „auf allen Geräten"), Sitzungsprüfungs-Middleware, Session-/CSRF-Token-Erzeugung und sichere Cookies implementiert (`docs/fortschritt/HC-03.4.md`). Weiterhin keine Benutzeroberfläche, keine CSRF-Prüfung, kein Rate Limiting, keine Sicherheitsheader.
 
 ## Zugehöriger Roadmap-Schritt
 
@@ -127,23 +127,23 @@ Diese Spezifikation gilt als vollständig, wenn Grundsatzstrategie (ADR-007) ent
 
 - ~~HC-03.2: `users`, `sessions`, `login_attempts` strukturiert gespeichert, migriert und automatisiert getestet werden können.~~ **Erfüllt (HC-03.2):** Schema, Migration `0002_peaceful_bushwacker.sql`, 43 Integrationstests, siehe `docs/fortschritt/HC-03.2.md`.
 - ~~HC-03.3: Ersteinrichtung, Passwort-Hashing (Argon2id) und Passwort-Wiederherstellung über CLI funktionieren.~~ **Erfüllt (HC-03.3):** `npm run auth:setup`/`npm run auth:reset-password`, Argon2id über `backend/src/modules/auth/domain/passwordHash.ts`, 93 neue Tests, siehe `docs/fortschritt/HC-03.3.md`.
-- HC-03.4: Login, Logout und Sitzungsprüfung durchsetzen, dass unangemeldete Benutzer keinen Zugriff auf Gesundheitsdaten erhalten.
+- ~~HC-03.4: Login, Logout und Sitzungsprüfung durchsetzen, dass unangemeldete Benutzer keinen Zugriff auf Gesundheitsdaten erhalten.~~ **Erfüllt (HC-03.4):** `POST /api/auth/login`/`logout`/`logout-all`, `GET /api/auth/session`, `backend/src/middleware/sessionCheckMiddleware.ts`, 85 neue Tests, siehe `docs/fortschritt/HC-03.4.md`.
 - HC-03.5: CSRF-Schutz, Rate Limiting und Sicherheitsheader greifen.
 
 ## Offene Fragen
 
 1. Konkrete Rate-Limit-Schwellwerte und Sperrdauer — offen bis HC-03.5.
 2. ~~Konkrete Argon2id-Parameter (Speicher-/Zeitkosten, Parallelität)~~ **Beantwortet (HC-03.3):** m=19456 KiB, t=2, p=1 (OWASP-Mindestempfehlung), siehe `backend/src/modules/auth/domain/passwordHash.ts` und ADR-007.
-3. `SameSite=Strict` vs. `SameSite=Lax` für das Session-Cookie — vorläufig `Strict` (ADR-007), endgültig zu bestätigen in HC-03.4, falls sich ein Cross-Site-Bedarf zeigt (zum Beispiel künftige ChronSuite-Verlinkung).
+3. ~~`SameSite=Strict` vs. `SameSite=Lax` für das Session-Cookie — vorläufig `Strict` (ADR-007), endgültig zu bestätigen in HC-03.4, falls sich ein Cross-Site-Bedarf zeigt (zum Beispiel künftige ChronSuite-Verlinkung).~~ **Beantwortet (HC-03.4):** `SameSite=Strict` bestätigt, kein erkannter Cross-Site-Bedarf, siehe `backend/src/modules/auth/domain/cookies.ts`.
 4. ~~Ob `auth_settings` als eigene Tabelle benötigt wird~~ **Beantwortet (HC-03.2):** nein. Kein konkreter Bedarf erkennbar, den `users`/`sessions`/`login_attempts` nicht bereits abdecken; wird bei tatsächlichem Bedarf (z. B. konfigurierbare Rate-Limit-Schwellwerte) per neuer Migration nachgerüstet statt jetzt auf Vorrat angelegt.
 5. Konkrete Aufbewahrungsdauer und Bereinigungsjob für `login_attempts` und widerrufene `sessions` — offen bis HC-03.5.
 
 ## Nicht Bestandteil dieses Schritts
 
 - ~~Datenbankschema, Migration (folgt in HC-03.2)~~ **erledigt (HC-03.2)**
-- Login-API, Logout-Endpunkt, Authentifizierungs-Middleware (folgt in HC-03.4)
+- ~~Login-API, Logout-Endpunkt, Authentifizierungs-Middleware (folgt in HC-03.4)~~ **erledigt (HC-03.4)**
 - CSRF-Implementierung, Rate Limiting, Sicherheitsheader-Code (folgt in HC-03.5)
 - ~~Passwort-Hash-Erzeugung, Argon2id-Abhängigkeit, CLI-Setup (folgt in HC-03.3)~~ **erledigt (HC-03.3)**
-- Login-Seite, Session-Cookies im Code (folgt in HC-03.4)
+- ~~Session-Cookies im Code (folgt in HC-03.4)~~ **erledigt (HC-03.4)** — Login-Seite (Weboberfläche) weiterhin nicht Teil eines abgeschlossenen Schritts.
 - Rollen, Berechtigungen, Gruppen, Mehrmandantenstrukturen, Passwort-Historie, API-Tokens, OAuth-Clients, externe Provider, Recovery-Codes, MFA
 - Stammdaten-API, Paperless-Anbindung (unverändert HC-04/HC-08)

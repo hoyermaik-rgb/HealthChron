@@ -146,6 +146,8 @@ Eine optionale, aktuell ungenutzte `external_identity_id`-Spalte an `users` bere
 
 **Stand seit HC-03.3:** Setup- und Passwortverwaltung implementiert unter `backend/src/modules/auth/` (Domain: `passwordHash.ts` [Argon2id], `passwordPolicy.ts`, `user.ts`, `errors.ts`; Repository: `userRepository.ts`; Orchestrierung: `authService.ts`; CLI: `cli/setupCli.ts`, `cli/resetPasswordCli.ts`). Zwei neue CLI-Befehle (`npm run auth:setup`, `npm run auth:reset-password`), keine Weboberfläche, keine HTTP-Route. Weiterhin keine Login-API, keine Sitzungsprüfung, keine CSRF-Implementierung, kein Rate Limiting — das folgt erst in HC-03.4/.5. Details: `docs/fortschritt/HC-03.3.md`.
 
+**Stand seit HC-03.4:** Login, Logout und Sitzungsprüfung implementiert, weiterhin unter `backend/src/modules/auth/` (Domain: `session.ts`, `loginAttempt.ts`, `sessionToken.ts`, `csrfToken.ts`, `cookies.ts`, `sessionExpiry.ts`; Repository: `sessionRepository.ts`, `loginAttemptRepository.ts`, `sessionMappers.ts`; Orchestrierung: `loginService.ts`, `logoutService.ts`), plus `backend/src/middleware/sessionCheckMiddleware.ts` und `backend/src/api/auth.ts` (neuer Router, gleiches Factory-Muster wie `health.ts`/`version.ts`/`config.ts`, registriert in `app.ts`). Neue API-Fläche: `POST /api/auth/login`, `POST /api/auth/logout`, `POST /api/auth/logout-all` („Logout auf allen Geräten"), `GET /api/auth/session`. `AppDependencies` (`app.ts`) hat seither zusätzlich ein `db`-Feld (`server.ts` reicht den bereits vorhandenen `db`-Handle durch), `app.ts` verwendet seither `express.json()` für den ersten POST-Endpunkt mit Body. Neue Umgebungsvariablen `HEALTHCHRON_SESSION_IDLE_MINUTES`/`HEALTHCHRON_SESSION_ABSOLUTE_HOURS` (`config/index.ts`). Neue Shared Contracts `LoginRequest`/`LoginResponse`/`SessionResponse` (`shared/src/contracts/auth.ts`). Session-Cookie `healthchron_session`: `HttpOnly`, `Secure` in Produktion, `SameSite=Strict` (bestätigt die vormals offene Frage 3 aus `docs/specs/Authentifizierung.md`), manuelles Cookie-Parsing ohne neue Abhängigkeit. Weiterhin keine CSRF-Prüfung (Token wird erzeugt, aber nicht verifiziert), kein Rate Limiting, keine Sicherheitsheader — das folgt erst in HC-03.5. Details: `docs/fortschritt/HC-03.4.md`.
+
 ## Datenmodell
 
 ### Bereits angelegt (HC-01, rein technisch)
@@ -172,7 +174,7 @@ Details zu Feldern, Constraints, Indizes und Testergebnissen: `docs/fortschritt/
 - `sessions` — serverseitige Sitzungen, `user_id` als Fremdschlüssel auf `users.id` (`ON DELETE RESTRICT`), `session_token_hash` eindeutig, Idle-/Absolut-Ablaufzeitpunkte.
 - `login_attempts` — datensparsame Grundlage für späteres Rate Limiting, keine Klartext-Benutzernamen oder IP-Adressen.
 
-Details: `docs/fortschritt/HC-03.2.md`. Keine Login-, Session- oder CSRF-Logik implementiert, keine Argon2id-Bibliothek — reines Schema.
+Details: `docs/fortschritt/HC-03.2.md`. Seit HC-03.3 Argon2id-Passwort-Hashing, seit HC-03.4 Login-, Session- und CSRF-Token-Erzeugung implementiert (siehe „Authentifizierung (HC-03)" oben), CSRF-Prüfung und Rate Limiting folgen erst in HC-03.5.
 
 ### Vorgeschlagen für spätere Phasen (noch nicht angelegt)
 

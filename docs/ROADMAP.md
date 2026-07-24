@@ -57,7 +57,7 @@ _Entspricht „Phase HC-02" in `docs/PROJEKT.md` Abschnitt 14._
 - [x] HC-03.1 Authentifizierungs- und Sicherheitskonzept (Spezifikation und ADR-007) — `docs/specs/Authentifizierung.md`
 - [x] HC-03.2 Benutzer- und Sitzungsschema (Datenbankschema, Migration: `users`, `sessions`, `login_attempts`) — `backend/src/database/schema/{users,sessions,loginAttempts}.ts`, Migration `0002_peaceful_bushwacker.sql`
 - [x] HC-03.3 Setup- und Passwortverwaltung (CLI-Ersteinrichtung, Argon2id, Passwort-Wiederherstellung) — `backend/src/modules/auth/`, `npm run auth:setup` / `npm run auth:reset-password`
-- [ ] HC-03.4 Login, Logout und Sitzungsprüfung
+- [x] HC-03.4 Login, Logout und Sitzungsprüfung (Login-API, Logout, Sitzungsprüfungs-Middleware) — `backend/src/modules/auth/`, `backend/src/api/auth.ts`, `backend/src/middleware/sessionCheckMiddleware.ts`
 - [ ] HC-03.5 CSRF, Rate Limiting und Sicherheitsheader
 
 **Abnahmekriterium:** Unangemeldete Benutzer erhalten keinen Zugriff auf Gesundheitsdaten.

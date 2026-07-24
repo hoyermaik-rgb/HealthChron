@@ -18,7 +18,7 @@ function main(): void {
   }
 
   const logger = createLogger(config.logLevel);
-  const { sqlite, close } = openDatabase(config.databasePath);
+  const { db, sqlite, close } = openDatabase(config.databasePath);
 
   // Bevorzugt expliziten Migrationsbefehl statt automatischer Migration beim
   // Produktivstart (siehe docs/fortschritt/HC-01.md, "Migrationsstrategie"):
@@ -31,7 +31,7 @@ function main(): void {
     return;
   }
 
-  const app = createApp({ config, sqlite, logger });
+  const app = createApp({ config, sqlite, db, logger });
 
   const server = app.listen(config.port, config.host, () => {
     logger.info("HealthChron backend listening", { port: config.port });

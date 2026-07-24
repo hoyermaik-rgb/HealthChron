@@ -52,6 +52,26 @@ export class UserRepository {
   }
 
   /**
+   * Liefert die für die Anmeldeprüfung nötigen Felder inklusive Passwort-Hash
+   * (HC-03.4, `loginService`). Bewusste, eng begrenzte Ausnahme vom Prinzip
+   * "kein `passwordHash` nach außen" (siehe `domain/user.ts`): Ohne den Hash
+   * kann `loginService` kein `verifyPassword` aufrufen. Der Rückgabetyp ist
+   * absichtlich kein `User`, sondern eine eigene, minimale Form nur für diesen
+   * einen Verwendungszweck — kein anderer Aufrufer soll versehentlich an einen
+   * Hash gelangen, nur weil er `User` erwartet hätte.
+   */
+  getCredentialsByUsernameNormalized(
+    usernameNormalized: string,
+  ): { id: string; passwordHash: string; active: boolean } | undefined {
+    const row = this.db
+      .select({ id: users.id, passwordHash: users.passwordHash, active: users.active })
+      .from(users)
+      .where(eq(users.usernameNormalized, usernameNormalized))
+      .get();
+    return row;
+  }
+
+  /**
    * Legt das initiale Benutzerkonto an. Die "genau ein Benutzer"-Regel
    * (docs/specs/Authentifizierung.md, "Einzelnutzerregel") ist keine
    * Datenbank-Constraint, sondern wird hier erzwungen — Prüfung und Insert
@@ -129,5 +149,51 @@ export class UserRepository {
       const updated = tx.select().from(users).where(eq(users.id, row.id)).get();
       return toUser(updated!);
     });
+  }
+
+  /**
+   * Ersetzt den gespeicherten Passwort-Hash durch einen neu berechneten Hash
+   * desselben Passworts (transparentes Argon2id-Rehashing bei veränderten
+   * Kostenparametern, HC-03.4). Rührt bewusst `password_changed_at` nicht an:
+   * Diese Spalte bedeutet "das tatsächliche Passwort des Benutzers hat sich
+   * geändert", nicht "der gespeicherte Hash wurde neu berechnet" — anders
+   * als bei `resetPassword` (oben), das den bestehenden CLI-Wiederherstellungs-
+   * Pfad abbildet und `password_changed_at` deshalb korrekt mit aktualisiert.
+   */
+  updatePasswordHash(userId: string, newPasswordHash: string): User {
+    this.getById(userId);
+
+    const timestamp = nowIso();
+    try {
+      this.db
+        .update(users)
+        .set({ passwordHash: newPasswordHash, updatedAt: timestamp })
+        .where(eq(users.id, userId))
+        .run();
+    } catch (error) {
+      throw mapDatabaseError(error, "UserRepository.updatePasswordHash");
+    }
+
+    return this.getById(userId);
+  }
+
+  /**
+   * Vermerkt einen erfolgreichen Login-Zeitpunkt (HC-03.4).
+   */
+  recordSuccessfulLogin(userId: string): User {
+    this.getById(userId);
+
+    const timestamp = nowIso();
+    try {
+      this.db
+        .update(users)
+        .set({ lastLoginAt: timestamp, updatedAt: timestamp })
+        .where(eq(users.id, userId))
+        .run();
+    } catch (error) {
+      throw mapDatabaseError(error, "UserRepository.recordSuccessfulLogin");
+    }
+
+    return this.getById(userId);
   }
 }

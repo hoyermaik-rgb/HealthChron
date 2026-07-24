@@ -1,6 +1,7 @@
 import type { HealthResponse } from "./health";
 import type { VersionResponse } from "./version";
 import type { PublicConfigResponse } from "./config";
+import type { LoginResponse, SessionResponse } from "./auth";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
@@ -36,4 +37,19 @@ export function isPublicConfigResponse(value: unknown): value is PublicConfigRes
     typeof authentication === "boolean" &&
     typeof pwa === "boolean"
   );
+}
+
+export function isLoginResponse(value: unknown): value is LoginResponse {
+  if (!isRecord(value)) return false;
+  if (!isRecord(value.user)) return false;
+  if (typeof value.user.id !== "string") return false;
+  if (typeof value.user.username !== "string") return false;
+  return typeof value.csrfToken === "string";
+}
+
+export function isSessionResponse(value: unknown): value is SessionResponse {
+  if (!isRecord(value)) return false;
+  if (!isRecord(value.user)) return false;
+  if (typeof value.user.id !== "string") return false;
+  return typeof value.user.username === "string";
 }

@@ -206,7 +206,7 @@ Diese vier Risiken betreffen die spätere Implementierung (ab HC-02.2). Grundlag
 - Der zugrunde liegende Session-Token wird erst in HC-03.4 erzeugt; er muss kryptographisch sicher zufällig und ausreichend lang sein.
 - Der vollständige Hash wird gespeichert, keine Kürzung ohne dokumentierte Sicherheitsanalyse.
 
-**Status:** auf Schemaebene adressiert (UNIQUE-Constraint seit HC-03.2). Die konkrete Token-Erzeugung ist erst HC-03.4 und damit weiterhin offen.
+**Status:** auf Schemaebene adressiert (UNIQUE-Constraint seit HC-03.2). Die konkrete Token-Erzeugung ist seit HC-03.4 umgesetzt (`crypto.randomBytes(32)`, base64url, volle 256-Bit-Entropie, SHA-256-Hash zur Speicherung, siehe `backend/src/modules/auth/domain/sessionToken.ts`) — kein Kollisions- oder Erratbarkeitsvorfall in den automatisierten Tests beobachtet, `session_token_hash` bleibt zusätzlich `UNIQUE` als zweite Verteidigungslinie.
 
 ### 25. Unbegrenztes Wachstum von `login_attempts`
 
@@ -277,3 +277,53 @@ Diese vier Risiken betreffen die spätere Implementierung (ab HC-02.2). Grundlag
 - Dieses Restrisiko wird hier bewusst dokumentiert statt stillschweigend als „gelöst" behandelt — es gibt keine falsche Zusicherung einer garantierten Speicherbereinigung.
 
 **Status:** akzeptiertes, technisch bedingtes Restrisiko der gewählten Laufzeitumgebung (Node.js/ADR-006), nicht spezifisch für HC-03.3.
+
+## Ergänzte Risiken nach HC-03.4 (Login, Logout und Sitzungsprüfung)
+
+### 31. Login-Versuchs-Fingerprints ohne Rate-Limiting-Policy
+
+**Risiko:** `loginService` protokolliert jeden Login-Versuch über SHA-256-Fingerprints des normalisierten Anmeldenamens und von `req.ip` (`backend/src/modules/auth/loginService.ts`). Diese Fingerprint-Erzeugung ist bewusst simpel gehalten und dient ausschließlich dazu, die `NOT NULL`-Spalten von `login_attempts` (HC-03.2) zu befüllen — ohne begleitende Schwellwerte oder Sperrlogik schützt sie für sich genommen noch nicht vor Brute-Force-Angriffen.
+
+**Maßnahmen:**
+
+- Jeder Login-Versuch wird unabhängig vom Ergebnis protokolliert (kein stiller Datenverlust für eine spätere Auswertung).
+- Fingerprints statt Klartext-Anmeldename/-IP-Adresse, konsistent mit der bereits in Risiko 25 dokumentierten Datensparsamkeit.
+- Die eigentliche Rate-Limiting-_Policy_ (Schwellwerte, Sperrdauer, konkrete Fingerprint-Härtung) ist ausdrücklich HC-03.5-Scope, nicht Teil von HC-03.4.
+
+**Status:** offen, akzeptierter Stopgap bis HC-03.5. Siehe auch Risiko 25 (unbegrenztes Wachstum von `login_attempts`), das durch die jetzt tatsächlich stattfindende Protokollierung erstmals wirksam wird.
+
+### 32. CSRF-Token erzeugt, aber noch nicht geprüft
+
+**Risiko:** Seit HC-03.4 wird bei jedem Login ein CSRF-Token erzeugt und dessen Hash in `sessions.csrf_token_hash` gespeichert (`backend/src/modules/auth/domain/csrfToken.ts`), das Klartext-Token geht in den Login-Response-Body. Eine tatsächliche Prüfung eingehender Anfragen gegen dieses Token existiert absichtlich noch nicht (siehe Kommentar in `csrfToken.ts`, keine `verifyCsrfToken`-Funktion).
+
+**Bewertung:** Aktuell keine ausnutzbare Lücke, da außer dem Login selbst (dem inhärent credential-etablierenden Schritt) noch kein zustandsändernder, CSRF-verwundbarer Endpunkt existiert (`logout`/`logout-all` sind zwar zustandsändernd, aber ohne Gesundheitsdatenbezug und bereits sitzungsgeschützt). Dies ist eine Vorwärtsabhängigkeit für HC-03.5, keine aktuelle Schwachstelle.
+
+**Maßnahmen:**
+
+- Token-Erzeugung und -Speicherung bereits jetzt korrekt implementiert und automatisiert getestet, damit HC-03.5 direkt auf einer funktionierenden Grundlage aufbauen kann.
+- Keine `verifyCsrfToken`-Funktion vor HC-03.5 hinzufügen, um keinen unvollständigen/ungetesteten Prüfpfad im Code zu haben.
+
+**Status:** offen, geplante Vorwärtsabhängigkeit für HC-03.5.
+
+### 33. Gleitendes Idle-Fenster erzeugt einen Datenbank-Schreibzugriff pro authentifizierter Anfrage
+
+**Risiko:** `sessionCheckMiddleware` ruft bei jeder gültigen Sitzung `SessionRepository.touch` auf, um das Idle-Fenster zu verlängern — das bedeutet einen `UPDATE` auf `sessions` bei praktisch jeder authentifizierten Anfrage, nicht nur bei tatsächlicher fachlicher Aktivität.
+
+**Maßnahmen:**
+
+- Für den aktuellen Einzelnutzerbetrieb (SQLite, ein gleichzeitiger Schreibvorgang, siehe Risiko 11) ist die zusätzliche Schreiblast bei realistischer Nutzungsfrequenz vernachlässigbar.
+- Der Schreibzugriff ist ein einzelnes, indiziertes `UPDATE` über den Primärschlüssel, keine teure Operation.
+- Keine Drosselung (z. B. „nur alle N Minuten aktualisieren“) eingeführt, um das Idle-Timeout-Verhalten nicht zu verkomplizieren, solange kein konkreter Performance-Bedarf erkennbar ist.
+
+**Status:** akzeptiertes Restrisiko für den aktuellen Einzelnutzerbetrieb, bei einer späteren Mehrbenutzererweiterung (siehe Risiko 11) neu zu bewerten.
+
+### 34. `req.ip` als Fingerprint-Quelle ohne konfiguriertes `trust proxy`
+
+**Risiko:** `loginService` verwendet `req.ip` als Grundlage des Quell-Fingerprints (`sourceFingerprint`). Express ermittelt `req.ip` bei aktivierter `trust proxy`-Einstellung aus dem `X-Forwarded-For`-Header, andernfalls aus der direkten Socket-Verbindung. `backend/src/server.ts`/`backend/src/config/index.ts` setzen `trust proxy` aktuell nicht — läuft HealthChron produktiv hinter einem Reverse Proxy (z. B. in einer Docker-/Selbsthosting-Umgebung mit vorgeschaltetem nginx/Traefik), würde `req.ip` konstant die IP-Adresse des Proxys liefern, nicht die tatsächliche Client-IP.
+
+**Maßnahmen:**
+
+- Für die reine, in HC-03.4 implementierte Protokollierung (kein Rate Limiting basiert bereits darauf) noch ohne funktionale Auswirkung.
+- Vor HC-03.5 (Rate-Limiting-Policy auf Basis der Fingerprints) zu klären: `trust proxy` explizit konfigurieren, falls HealthChron produktiv hinter einem Reverse Proxy betrieben wird, sonst wäre die IP-basierte Fingerprint-Komponente für alle Anfragen identisch und damit wirkungslos.
+
+**Status:** offen, akzeptiertes Restrisiko für HC-03.4 selbst; muss vor der Rate-Limiting-Implementierung in HC-03.5 bewertet und ggf. behoben werden.

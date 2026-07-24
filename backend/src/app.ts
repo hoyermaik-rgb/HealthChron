@@ -2,16 +2,24 @@ import fs from "node:fs";
 import path from "node:path";
 import express, { type Express } from "express";
 import type BetterSqlite3 from "better-sqlite3";
+import type { AppDb } from "./database/connection";
 import type { AppConfig } from "./config/index";
 import type { Logger } from "./services/logger";
 import { createHealthRouter } from "./api/health";
 import { createVersionRouter } from "./api/version";
 import { createConfigRouter } from "./api/config";
+import { createAuthRouter } from "./api/auth";
 import { notFoundHandler, createErrorHandler } from "./middleware/errorHandler";
 
 export interface AppDependencies {
   config: AppConfig;
   sqlite: BetterSqlite3.Database;
+  // Drizzle-Handle über derselben better-sqlite3-Verbindung wie `sqlite`
+  // (siehe database/connection.ts#openDatabase). Die drei bestehenden
+  // Router (health/version/config) kamen bisher ohne aus, weil sie die
+  // Datenbank nicht anfassen — der neue Auth-Router ist der erste, der
+  // Repositories braucht, daher hier ergänzt.
+  db: AppDb;
   logger: Logger;
 }
 
@@ -36,9 +44,15 @@ export function createApp(deps: AppDependencies): Express {
   const app = express();
   app.disable("x-powered-by");
 
+  // Nur für die POST-Routen des Auth-Routers nötig (JSON-Bodies bei
+  // Login) — die übrigen Router sind reine GET-Endpunkte ohne Body.
+  // Express' eingebauter Parser, keine neue Abhängigkeit (ADR-006).
+  app.use(express.json());
+
   app.use("/api", createHealthRouter(deps));
   app.use("/api", createVersionRouter(deps));
   app.use("/api", createConfigRouter(deps));
+  app.use("/api", createAuthRouter(deps));
   app.use("/api", notFoundHandler);
 
   if (fs.existsSync(FRONTEND_DIST)) {

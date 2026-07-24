@@ -89,7 +89,25 @@ Grundlage: `docs/specs/Authentifizierung.md`, ADR-007. 93 neue automatisierte Te
 
 Der interaktive Passwort-Prompt (`promptSecret.ts`, Raw-Mode-Terminaleingabe) erfordert ein echtes TTY und wird manuell statt automatisiert geprüft (siehe `docs/fortschritt/HC-03.3.md`, „Tests").
 
-Login-, Session- und CSRF-Logik sowie zugehörige API-/Middleware-Tests folgen erst mit HC-03.4/.5, hier weiterhin nur geplant.
+Login- und Session-Logik sowie zugehörige API-/Middleware-Tests sind seit HC-03.4 umgesetzt (siehe unten); CSRF-Prüfung und Rate Limiting folgen erst mit HC-03.5, hier weiterhin nur geplant.
+
+## Tests: HC-03.4 — Login, Logout und Sitzungsprüfung
+
+Grundlage: `docs/specs/Authentifizierung.md`, ADR-007. 86 neue automatisierte Tests (40 Unit + 39 Integration + 7 ergänzt in einer bestehenden Testdatei):
+
+- **Unit** (`backend/tests/unit/auth/`): `sessionExpiry.test.ts` (8, Datumsarithmetik `addMinutesIso`/`addHoursIso`, `capIdleExpiry`-Grenzfälle), `sessionToken.test.ts` (7, Erzeugung/Hashing des Session-Tokens), `csrfToken.test.ts` (7, Erzeugung/Hashing des CSRF-Tokens), `cookies.test.ts` (13, Cookie-Attribute je nach `nodeEnv`, `readSessionCookie`-Parsing inkl. defensiver Fälle bei fehlerhaften Headern), `session.test.ts` (5, `isSessionValid`-Wahrheitstabelle: widerrufen, abgelaufen, inaktiver Benutzer, gültige Kombination).
+- **Integration** (`backend/tests/integration/auth/`):
+  - `sessionRepository.test.ts` (10): `create`/`findValidByTokenHash`/`touch`/`revoke`/`revokeAllForUser` gegen eine echte, migrierte SQLite-Testdatenbank, inklusive „eine ungültige Sitzung sieht für den Aufrufer identisch aus wie eine nicht existente".
+  - `loginAttemptRepository.test.ts` (2): append-only `record`.
+  - `loginService.test.ts` (10): End-to-End mit echtem Argon2id-Hashing — erfolgreicher Login, unbekannter Anmeldename, falsches Passwort und deaktiviertes Konto liefern identisch `InvalidCredentialsError`, jeder Versuch wird protokolliert, transparentes Rehashing, `last_login_at` wird gesetzt, Idle-Ablauf bleibt gegen den absoluten Ablauf gedeckelt (Regressionstest aus dem Sicherheitsreview, siehe `docs/fortschritt/HC-03.4.md`).
+  - `logoutService.test.ts` (3): `logout`/`logoutAll`, Idempotenz bei wiederholtem Aufruf.
+  - `sessionCheckMiddleware.test.ts` (6): fehlendes Cookie, ungültiges/abgelaufenes/widerrufenes Token, Sitzung eines inzwischen deaktivierten Benutzers, gültige Sitzung inklusive Idle-Verlängerung.
+  - `authApi.test.ts` (8): End-to-End-HTTP-Requests gegen die echte Express-App — Login-Erfolg (Cookie + Body), Login-Fehlschlag, Logout, Logout-all, Sitzungsabfrage jeweils mit und ohne gültiges Cookie.
+- **Ergänzt in bestehender Datei** (`backend/tests/integration/auth/userRepository.test.ts`, +7 Tests): `getCredentialsByUsernameNormalized`, `updatePasswordHash` (inklusive „`password_changed_at` bleibt beim Rehashing unverändert"), `recordSuccessfulLogin` (inklusive „`last_login_at` wird gesetzt").
+
+Drei vorbestehende Testdateien wurden an die HC-03.4-Ära-Grenze angepasst (keine Regression, siehe `docs/fortschritt/HC-03.4.md`, „Tests"): `backend/tests/integration/masterData/security.test.ts` (erwartete `backend/src/api`-Dateiliste um `auth.ts` ergänzt), `backend/tests/unit/config.test.ts` (neue Konfigurationsfelder + 6 neue Tests für `HEALTHCHRON_SESSION_IDLE_MINUTES`/`HEALTHCHRON_SESSION_ABSOLUTE_HOURS`), `backend/tests/integration/auth/security.test.ts` (Modulgrenzprüfung erlaubt jetzt `middleware/sessionCheckMiddleware.ts` und `api/auth.ts` als legitime Importeure von `modules/auth`-Repositories, weiterhin keine CSRF-Prüfung/Rate-Limiting-Logik im Code, Tokens ausschließlich als Hashes gespeichert, kein Passwort in Logs).
+
+Details: `docs/fortschritt/HC-03.4.md`.
 
 ### Validierung (seit HC-02.2 auf Schema-/Constraint-Ebene abgedeckt)
 

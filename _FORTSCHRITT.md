@@ -1,6 +1,6 @@
 # HealthChron — Fortschritt
 
-**Letzte Aktualisierung:** 2026-07-24 (HC-03.3)
+**Letzte Aktualisierung:** 2026-07-24 (HC-03.4)
 **Status:** 🟢 aktiv
 **Priorität:** P3 (irgendwann)
 
@@ -59,23 +59,24 @@ HealthChron (Arbeitstitel, noch nicht final) ist eine persönliche, selbst gehos
 
 - HC-01 abgeschlossen und committed (`918da16`, Details `docs/fortschritt/HC-01.md`). Roadmap seither umnummeriert (siehe `docs/ROADMAP.md`).
 - HC-02 (Medizinische Stammdaten) **vollständig abgeschlossen**: Spezifikation, Schema+Migration, zentrale Datenzugriffsschicht `backend/src/modules/masterData/` (sechs eigenständige Repositories, keine generische Basisklasse). ADR-010 (UUIDv7) „Angenommen". 243/243 Tests grün. Details: `docs/fortschritt/HC-02-Schema.md`, `docs/fortschritt/HC-02.4.md`. API/UI (HC-04) noch offen.
-- HC-03.1/.2/.3 (Authentifizierung) abgeschlossen: `docs/specs/Authentifizierung.md` spezifiziert, ADR-007 entschieden (serverseitige Sessions, Argon2id, sitzungsgebundenes CSRF, CLI-Setup). Seit HC-03.2 Schema+Migration für `users`/`sessions`/`login_attempts` (`0002_peaceful_bushwacker.sql`). Seit HC-03.3 CLI-Ersteinrichtung + Passwort-Wiederherstellung mit Argon2id (`backend/src/modules/auth/`, `npm run auth:setup`/`auth:reset-password`), 93 neue Tests (347/347 Backend gesamt grün). Kein Login-/Session-/CSRF-Code.
+- HC-03.1/.2/.3/.4 (Authentifizierung) abgeschlossen: `docs/specs/Authentifizierung.md` spezifiziert, ADR-007 entschieden (serverseitige Sessions, Argon2id, sitzungsgebundenes CSRF, CLI-Setup). Seit HC-03.2 Schema+Migration für `users`/`sessions`/`login_attempts` (`0002_peaceful_bushwacker.sql`). Seit HC-03.3 CLI-Ersteinrichtung + Passwort-Wiederherstellung mit Argon2id (`backend/src/modules/auth/`, `npm run auth:setup`/`auth:reset-password`). Seit HC-03.4 Login-API, Logout (inkl. „auf allen Geräten"), Sitzungsprüfungs-Middleware, Session-/CSRF-Token-Erzeugung, sichere Cookies (`backend/src/api/auth.ts`, `backend/src/middleware/sessionCheckMiddleware.ts`), 86 neue Tests (440/440 Backend gesamt grün). Noch keine CSRF-Prüfung, kein Rate Limiting.
 
 ### Nächster Schritt
 
-HC-03.4 (Login, Logout und Sitzungsprüfung auf Basis des HC-03.2-Schemas und der HC-03.3-Passwortprüfung) umsetzen. HC-04 (Ärzte/Einrichtungen API/UI) bleibt daneben weiterhin offen.
+HC-03.5 (CSRF-Prüfung, Rate Limiting und Sicherheitsheader auf Basis der HC-03.4-Login-/Sitzungslogik) umsetzen. HC-04 (Ärzte/Einrichtungen API/UI) bleibt daneben weiterhin offen.
 
 ### Offene Fragen / Blocker / Backlog
 
 - [ ] Verbleibende offene Fragen aus `docs/specs/Stammdaten.md` vor HC-04 klären (u. a. Kontaktstruktur, Titel-Feld, Archivierung eines Arztes mit aktiver Zuordnung: blockieren oder nur warnen?).
 - [ ] `display_name`-Synchronisation zu `title`/`first_name`/`last_name` in der künftigen API-Schicht entscheiden (Repository liefert bereits `effectiveDisplayName` als Ableitung, siehe `docs/fortschritt/HC-02.4.md`).
-- [ ] Offene Fragen aus `docs/specs/Authentifizierung.md` vor HC-03.4/.5 klären (Rate-Limit-Schwellwerte, `SameSite`-Bestätigung; Argon2id-Parameter seit HC-03.3 beantwortet).
+- [ ] Offene Fragen aus `docs/specs/Authentifizierung.md` vor HC-03.5 klären (Rate-Limit-Schwellwerte, Aufbewahrungsdauer für `login_attempts`/widerrufene Sitzungen; Argon2id-Parameter seit HC-03.3, `SameSite=Strict` seit HC-03.4 beantwortet).
 - [ ] ADR-008–009: Backup-Verschlüsselung (vor HC-11), PWA-Zeitpunkt (nach HC-05) — kein aktueller Blocker. ADR-007 (Auth-Strategie) seit HC-03.1 entschieden.
 - [ ] `journal_mode` (aktuell „delete") vor HC-11 „Backup und Restore" gegen WAL neu bewerten (siehe `docs/RISIKEN.md`).
 - [ ] Dev-Tooling-Sicherheitslücken (esbuild/Vite/Vitest, Risiko 14 in `docs/RISIKEN.md`) — Fix erfordert Major-Upgrade, noch nicht eingeplant.
 
 ### Log (neueste zuerst — max. 10 Einträge à max. 3 Zeilen)
 
+- **2026-07-24** — HC-03.4 umgesetzt: Login-API, Logout (inkl. „auf allen Geräten"), Sitzungsprüfungs-Middleware, Session-/CSRF-Token-Erzeugung, sichere Cookies (`SameSite=Strict` bestätigt), transparentes Argon2id-Rehashing. 86 neue Tests (440/440 grün). 4 neue Risiken (31–34), noch keine CSRF-Prüfung/Rate Limiting.
 - **2026-07-24** — HC-03.3 umgesetzt: CLI-Ersteinrichtung + Passwort-Wiederherstellung (`backend/src/modules/auth/`), Argon2id (OWASP-Mindestparameter), 93 neue Tests (347/347 grün). 3 neue Risiken (28–30), weiterhin kein Login-/Session-/CSRF-Code.
 - **2026-07-23** — HC-03.2 umgesetzt: Schema+Migration für `users`/`sessions`/`login_attempts` (UUIDv7, Constraints, Indizes, FK RESTRICT), 43 neue Integrationstests (286/286 grün). 4 neue Risiken (24–27), kein Login-/Session-Code.
 - **2026-07-23** — HC-03.1 spezifiziert (nicht implementiert): Authentifizierung/Sitzungen, ADR-007 angenommen (serverseitige Sessions, Argon2id, sitzungsgebundenes CSRF, CLI-Setup). Roadmap HC-03 auf 5 Teilaufgaben re-skaliert, 1 neues Risiko (23).
@@ -95,8 +96,8 @@ HC-03.4 (Login, Logout und Sitzungsprüfung auf Basis des HC-03.2-Schemas und de
 <!-- cockpit:summary -->
 
 - **Status:** 🟢 aktiv
-- **Stand:** HC-01/HC-02 abgeschlossen, noch keine API/UI. HC-03.1/.2/.3 (Auth-Konzept, Schema, CLI-Setup+Argon2id) abgeschlossen (347/347 Backend-Tests grün), noch kein Login-Code.
-- **Nächster Schritt:** HC-03.4 (Login, Logout, Sitzungsprüfung) umsetzen.
+- **Stand:** HC-01/HC-02 abgeschlossen, noch keine API/UI. HC-03.1–.4 (Auth-Konzept, Schema, CLI-Setup+Argon2id, Login/Logout/Sitzungsprüfung) abgeschlossen (440/440 Backend-Tests grün), noch keine CSRF-Prüfung/Rate Limiting.
+- **Nächster Schritt:** HC-03.5 (CSRF-Prüfung, Rate Limiting, Sicherheitsheader) umsetzen.
 - **Priorität:** P3
 
 <!-- /cockpit:summary -->

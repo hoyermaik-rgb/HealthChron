@@ -139,4 +139,90 @@ describe("UserRepository", () => {
       expect((error as Error).message).not.toContain(SYNTHETIC_HASH);
     }
   });
+
+  // --- getCredentialsByUsernameNormalized (HC-03.4) ---
+
+  describe("getCredentialsByUsernameNormalized", () => {
+    it("returns id, passwordHash, and active for an existing user", () => {
+      handle = createMigratedTestDatabase();
+      const created = repo().createInitialUser({
+        username: "Maik",
+        usernameNormalized: "maik",
+        passwordHash: SYNTHETIC_HASH,
+      });
+
+      const credentials = repo().getCredentialsByUsernameNormalized("maik");
+      expect(credentials).toEqual({
+        id: created.id,
+        passwordHash: SYNTHETIC_HASH,
+        active: true,
+      });
+    });
+
+    it("returns undefined for an unknown username", () => {
+      handle = createMigratedTestDatabase();
+      expect(repo().getCredentialsByUsernameNormalized("unknown")).toBeUndefined();
+    });
+  });
+
+  // --- updatePasswordHash (HC-03.4) ---
+
+  describe("updatePasswordHash", () => {
+    it("changes password_hash but leaves password_changed_at unchanged while updated_at moves", () => {
+      handle = createMigratedTestDatabase();
+      const created = repo().createInitialUser({
+        username: "maik",
+        usernameNormalized: "maik",
+        passwordHash: SYNTHETIC_HASH,
+      });
+
+      const updated = repo().updatePasswordHash(created.id, "$argon2id$REHASHED");
+
+      expect(updated.passwordChangedAt).toBe(created.passwordChangedAt);
+      // Lexikografischer Vergleich statt strikter Ungleichheit: nowIso() ist
+      // millisekundengenau, create+update können im selben Millisekunden-
+      // Fenster laufen (siehe Test "resets the password hash" oben).
+      expect(updated.updatedAt >= created.updatedAt).toBe(true);
+
+      const row = handle.sqlite
+        .prepare("SELECT password_hash as passwordHash FROM users WHERE id = ?")
+        .get(created.id) as { passwordHash: string };
+      expect(row.passwordHash).toBe("$argon2id$REHASHED");
+    });
+
+    it("throws NotFoundError for an unknown user id", () => {
+      handle = createMigratedTestDatabase();
+      expect(() => repo().updatePasswordHash("unknown-id", "$argon2id$REHASHED")).toThrow(
+        NotFoundError,
+      );
+    });
+  });
+
+  // --- recordSuccessfulLogin (HC-03.4) ---
+
+  describe("recordSuccessfulLogin", () => {
+    it("sets last_login_at to a non-null ISO string and leaves other fields alone", () => {
+      handle = createMigratedTestDatabase();
+      const created = repo().createInitialUser({
+        username: "maik",
+        usernameNormalized: "maik",
+        passwordHash: SYNTHETIC_HASH,
+      });
+      expect(created.lastLoginAt).toBeNull();
+
+      const updated = repo().recordSuccessfulLogin(created.id);
+
+      expect(updated.lastLoginAt).not.toBeNull();
+      expect(typeof updated.lastLoginAt).toBe("string");
+      expect(updated.username).toBe(created.username);
+      expect(updated.usernameNormalized).toBe(created.usernameNormalized);
+      expect(updated.createdAt).toBe(created.createdAt);
+      expect(updated.passwordChangedAt).toBe(created.passwordChangedAt);
+    });
+
+    it("throws NotFoundError for an unknown user id", () => {
+      handle = createMigratedTestDatabase();
+      expect(() => repo().recordSuccessfulLogin("unknown-id")).toThrow(NotFoundError);
+    });
+  });
 });

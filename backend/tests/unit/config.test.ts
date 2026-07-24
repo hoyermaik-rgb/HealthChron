@@ -10,6 +10,8 @@ describe("loadConfig", () => {
       host: "0.0.0.0",
       databasePath: "./data/healthchron.db",
       logLevel: "info",
+      sessionIdleMinutes: 30,
+      sessionAbsoluteHours: 12,
     });
   });
 
@@ -20,6 +22,8 @@ describe("loadConfig", () => {
       HOST: "127.0.0.1",
       HEALTHCHRON_DATABASE_PATH: "/data/custom.db",
       LOG_LEVEL: "debug",
+      HEALTHCHRON_SESSION_IDLE_MINUTES: "15",
+      HEALTHCHRON_SESSION_ABSOLUTE_HOURS: "24",
     });
     expect(config).toEqual({
       nodeEnv: "production",
@@ -27,6 +31,8 @@ describe("loadConfig", () => {
       host: "127.0.0.1",
       databasePath: "/data/custom.db",
       logLevel: "debug",
+      sessionIdleMinutes: 15,
+      sessionAbsoluteHours: 24,
     });
   });
 
@@ -44,6 +50,38 @@ describe("loadConfig", () => {
 
   it("rejects an invalid LOG_LEVEL", () => {
     expect(() => loadConfig({ LOG_LEVEL: "verbose" })).toThrow(ConfigValidationError);
+  });
+
+  it("applies the default HEALTHCHRON_SESSION_IDLE_MINUTES when unset", () => {
+    expect(loadConfig({}).sessionIdleMinutes).toBe(30);
+  });
+
+  it("rejects a non-numeric HEALTHCHRON_SESSION_IDLE_MINUTES", () => {
+    expect(() => loadConfig({ HEALTHCHRON_SESSION_IDLE_MINUTES: "not-a-number" })).toThrow(
+      ConfigValidationError,
+    );
+  });
+
+  it("rejects a non-positive HEALTHCHRON_SESSION_IDLE_MINUTES", () => {
+    expect(() => loadConfig({ HEALTHCHRON_SESSION_IDLE_MINUTES: "0" })).toThrow(
+      ConfigValidationError,
+    );
+  });
+
+  it("applies the default HEALTHCHRON_SESSION_ABSOLUTE_HOURS when unset", () => {
+    expect(loadConfig({}).sessionAbsoluteHours).toBe(12);
+  });
+
+  it("rejects a non-numeric HEALTHCHRON_SESSION_ABSOLUTE_HOURS", () => {
+    expect(() => loadConfig({ HEALTHCHRON_SESSION_ABSOLUTE_HOURS: "not-a-number" })).toThrow(
+      ConfigValidationError,
+    );
+  });
+
+  it("rejects a non-positive HEALTHCHRON_SESSION_ABSOLUTE_HOURS", () => {
+    expect(() => loadConfig({ HEALTHCHRON_SESSION_ABSOLUTE_HOURS: "-1" })).toThrow(
+      ConfigValidationError,
+    );
   });
 
   it("collects multiple problems in a single error instead of failing on the first", () => {

@@ -12,7 +12,12 @@
  * enthalten keine Passwörter, Hashes oder Salts.
  */
 export type AuthErrorCode =
-  "not_found" | "validation" | "conflict" | "invalid_state" | "database_failure";
+  | "not_found"
+  | "validation"
+  | "conflict"
+  | "invalid_state"
+  | "database_failure"
+  | "invalid_credentials";
 
 export class AuthError extends Error {
   readonly code: AuthErrorCode;
@@ -56,6 +61,21 @@ export class DatabaseFailureError extends AuthError {
   constructor(message: string, options?: { cause?: unknown }) {
     super("database_failure", message, options);
     this.name = "DatabaseFailureError";
+  }
+}
+
+/**
+ * Anmeldung fehlgeschlagen (HC-03.4, loginService). Bewusst eine einzige
+ * Fehlerklasse für alle drei denkbaren Ursachen (unbekannter Anmeldename,
+ * falsches Passwort, deaktiviertes Konto) — der API-Layer darf diese
+ * Ursachen niemals unterscheiden (siehe docs/specs/Authentifizierung.md,
+ * "Fachliche Anforderungen"), daher trägt auch der Fehler selbst keine
+ * Information darüber, welcher der drei Fälle vorlag.
+ */
+export class InvalidCredentialsError extends AuthError {
+  constructor(message: string) {
+    super("invalid_credentials", message);
+    this.name = "InvalidCredentialsError";
   }
 }
 
